@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fatmah Alhusieen | Cybersecurity Portfolio</title>
+<meta name="description" content="Cybersecurity portfolio of Fatmah Alhusieen: hands-on projects in Security Operations, Digital Forensics, Incident Response, Threat Intelligence, Wazuh detection engineering and malware analysis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: every project is a sealed case file. Mono metadata strips (case ID, status, tools) sit above plain-language findings; the hero reads as an event timeline. Single theme by choice: espresso brown with a rose-pink evidence tag. */
+:root{
+  --bg:#1b1210;
+  --surface:#251915;
+  --line:#3f2c26;
+  --ink:#f7ebe6;
+  --muted:#b89c93;
+  --tag:#f4a3bd;        /* evidence-tag pink */
+  --ok:#8fd3a6;
+  --warn:#eab06e;
+  --plan:#c9a8f0;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --wrap:1120px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--tag);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible,.btn:focus-visible{outline:2px solid var(--tag);outline-offset:3px;border-radius:4px}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.12;margin:0;text-wrap:balance;font-weight:600}
+p{margin:0}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono);font-size:.8rem;letter-spacing:.02em}
+code{font-family:var(--mono);font-size:.88em;background:#2f201b;border:1px solid var(--line);padding:1px 6px;border-radius:4px;color:#ffc4d6;word-break:break-all}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:10;background:rgba(27,18,16,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
+.brand{font-family:var(--mono);font-size:.85rem;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand b{color:var(--tag);font-weight:500}
+.navlinks{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none}
+.navlinks a{color:var(--muted);text-decoration:none;font-size:.88rem;white-space:nowrap}
+.navlinks a:hover{color:var(--ink)}
+@media (max-width:860px){.navlinks{display:none}}
+
+/* hero */
+.hero{padding:72px 0 64px;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:48px;align-items:start}
+.eyebrow{font-family:var(--mono);font-size:.78rem;color:var(--tag);letter-spacing:.08em;text-transform:uppercase}
+.hero h1{font-size:clamp(2.6rem,6vw,4.6rem);font-weight:800;letter-spacing:-.025em;margin:14px 0 14px}
+.hero .role{font-family:var(--display);font-size:clamp(1.15rem,2vw,1.4rem);color:var(--ink);font-weight:400}
+.tracks{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 26px}
+.chip{font-family:var(--mono);font-size:.74rem;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:var(--surface)}
+.hero .lede{color:#e2cfc8;max-width:58ch;font-size:1.05rem}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:8px;font-weight:600;font-size:.92rem;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--surface);transition:border-color .2s,transform .2s}
+.btn:hover{border-color:var(--tag);transform:translateY(-1px)}
+.btn.primary{background:var(--tag);color:#2b1118;border-color:var(--tag)}
+
+/* event log */
+.log{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.log-head{display:flex;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.log-head span:last-child{color:var(--ok)}
+.log ol{list-style:none;margin:0;padding:14px 16px 18px;display:grid;gap:12px}
+.log li{display:grid;grid-template-columns:78px 1fr;gap:12px;font-size:.88rem;opacity:0;animation:rise .5s ease forwards}
+.log li:nth-child(1){animation-delay:.15s}.log li:nth-child(2){animation-delay:.35s}.log li:nth-child(3){animation-delay:.55s}.log li:nth-child(4){animation-delay:.75s}.log li:nth-child(5){animation-delay:.95s}.log li:nth-child(6){animation-delay:1.15s}
+@media (prefers-reduced-motion:reduce){.log li{opacity:1}}
+@keyframes rise{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
+.log time{font-family:var(--mono);font-size:.74rem;color:var(--tag);padding-top:2px}
+.log .ev b{display:block;font-weight:600;color:var(--ink)}
+.log .ev small{color:var(--muted);font-size:.82rem}
+.log .quote{margin:0 16px 16px;padding:12px 14px;border-left:2px solid var(--tag);background:#20150f;font-family:var(--display);font-size:1rem;color:var(--ink)}
+
+/* sections */
+section.block{padding:84px 0;border-bottom:1px solid var(--line)}
+.sec-head{display:grid;grid-template-columns:180px 1fr;gap:32px;margin-bottom:40px;align-items:baseline}
+.sec-head .idx{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.sec-head .idx b{color:var(--tag);font-weight:500}
+.sec-head h2{font-size:clamp(1.9rem,3.6vw,2.7rem);letter-spacing:-.015em}
+.sec-head p{color:var(--muted);margin-top:10px;max-width:62ch}
+.indent{margin-left:212px}
+@media (max-width:860px){.hero-grid{grid-template-columns:1fr}.sec-head{grid-template-columns:1fr;gap:8px}.indent{margin-left:0}}
+
+/* about */
+.about{display:grid;grid-template-columns:1.4fr 1fr;gap:48px}
+.about .prose{display:grid;gap:16px;color:#e2cfc8;max-width:64ch}
+.about .prose p:last-child{font-family:var(--display);font-size:1.3rem;color:var(--ink);line-height:1.35}
+.facts{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);align-self:start}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.facts div:last-child{border-bottom:0}
+.facts dt{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.facts dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+@media (max-width:860px){.about{grid-template-columns:1fr}}
+
+/* experience */
+.xp{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.xp-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:26px 28px;border-bottom:1px solid var(--line)}
+.xp-top h3{font-size:1.5rem}
+.xp-top .org{color:var(--muted);margin-top:4px}
+.xp-top .when{font-family:var(--mono);font-size:.8rem;color:var(--tag);align-self:start;padding-top:6px}
+.xp-intro{padding:20px 28px 0;color:#e2cfc8;max-width:72ch}
+.xp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1px;background:var(--line);margin-top:20px;border-top:1px solid var(--line)}
+.xp-grid > div{background:var(--surface);padding:22px 28px}
+.xp-grid h4{font-size:1rem;margin-bottom:10px;color:var(--ink)}
+ul.ticks{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+ul.ticks li{position:relative;padding-left:18px;color:#e2cfc8;font-size:.93rem}
+ul.ticks li::before{content:"";position:absolute;left:0;top:.68em;width:7px;height:1px;background:var(--tag)}
+.takeaway{padding:20px 28px;border-top:1px solid var(--line);color:var(--ink);font-family:var(--display);font-size:1.08rem}
+.takeaway span{font-family:var(--mono);font-size:.74rem;color:var(--tag);display:block;margin-bottom:4px}
+
+/* case files */
+.cases{display:grid;gap:28px}
+.case{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;position:relative}
+.case::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tag)}
+.case.dev::before{background:var(--plan)}
+.strip{display:flex;flex-wrap:wrap;gap:8px 22px;padding:12px 28px;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.strip b{color:var(--ink);font-weight:500}
+.status{display:inline-flex;align-items:center;gap:6px}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.status.ok{color:var(--ok)}.status.partial{color:var(--warn)}.status.plan{color:var(--plan)}
+.case-body{display:grid;grid-template-columns:1.35fr 1fr;gap:36px;padding:26px 28px 28px}
+.case h3{font-size:clamp(1.35rem,2.4vw,1.75rem);margin-bottom:12px;letter-spacing:-.01em}
+.case .sum{color:#e2cfc8;display:grid;gap:12px;max-width:64ch}
+.case h4{font-family:var(--mono);font-size:.74rem;font-weight:500;color:var(--tag);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
+.side{display:grid;gap:22px;align-content:start}
+.metric{display:flex;align-items:baseline;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#20150f}
+.metric strong{font-family:var(--display);font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.metric span{color:var(--muted);font-size:.88rem;line-height:1.35}
+.bar{height:6px;border-radius:3px;background:#3a2923;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-family:var(--mono);font-size:.72rem;padding:3px 8px;border-radius:5px;background:#2f201b;color:#d6c1b9;border:1px solid var(--line)}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:14px 28px;font-family:var(--mono);font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--ink)}
+summary::after{content:"+";color:var(--tag);font-size:1rem}
+details[open] summary::after{content:"−"}
+.more{padding:4px 28px 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px 36px}
+.more p{color:#e2cfc8;font-size:.93rem}
+ol.steps{margin:0;padding-left:20px;color:#e2cfc8;font-size:.93rem;display:grid;gap:5px}
+.note{font-size:.84rem;color:var(--muted);border-left:2px solid var(--line);padding-left:12px}
+@media (max-width:860px){.case-body{grid-template-columns:1fr;gap:24px}}
+
+/* library table */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{text-align:left;padding:14px 18px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.92rem}
+th{font-family:var(--mono);font-size:.72rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;background:#20150f}
+tr:last-child td{border-bottom:0}
+td:first-child{font-family:var(--mono);font-size:.78rem;color:var(--tag);white-space:nowrap}
+td:nth-child(2){font-weight:600}
+td:last-child{color:#d6c1b9}
+.method{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.method div{background:var(--surface);padding:14px 16px;font-size:.88rem}
+.method div span{display:block;font-family:var(--mono);font-size:.72rem;color:var(--tag);margin-bottom:2px}
+
+/* skills */
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px}
+.skill{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:22px}
+.skill h3{font-size:1.1rem;margin-bottom:14px}
+.skill .tags span{font-size:.75rem}
+.toolkit{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px}
+.toolkit span{font-family:var(--display);font-weight:600;font-size:1rem;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#20150f}
+
+/* training */
+.train{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.train article{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:22px;display:grid;gap:10px;align-content:start}
+.train .when{font-family:var(--mono);font-size:.74rem;color:var(--tag)}
+.train h3{font-size:1.15rem}
+.train p{color:#e2cfc8;font-size:.92rem}
+.train .org{color:var(--muted);font-size:.88rem}
+.edu{display:grid;grid-template-columns:1fr 1.2fr;gap:36px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:28px;margin-bottom:28px}
+.edu h3{font-size:1.5rem;margin:6px 0 6px}
+.edu .gpa{display:flex;gap:24px;margin-top:20px}
+.edu .gpa strong{display:block;font-family:var(--display);font-size:2.2rem;font-weight:800;line-height:1}
+.edu .gpa span{font-size:.8rem;color:var(--muted)}
+.cols{columns:2 220px;column-gap:28px}
+.cols li{break-inside:avoid;margin-bottom:7px}
+@media (max-width:860px){.edu{grid-template-columns:1fr}}
+
+/* approach */
+.approach{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.approach div{padding:22px 20px;border-right:1px solid var(--line);background:var(--surface);display:grid;gap:8px;align-content:start}
+.approach div:last-child{border-right:0}
+.approach b{font-family:var(--display);font-size:1.25rem}
+.approach span{font-family:var(--mono);font-size:.72rem;color:var(--tag)}
+.approach p{font-size:.88rem;color:#e2cfc8}
+@media (max-width:860px){.approach div{border-right:0;border-bottom:1px solid var(--line)}}
+.closing{margin-top:32px;font-family:var(--display);font-size:1.35rem;max-width:40ch;line-height:1.35}
+
+/* interests + contact */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+.roles{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.roles li{padding:13px 0;border-bottom:1px solid var(--line);font-family:var(--display);font-size:1.15rem;display:flex;justify-content:space-between}
+.roles li span{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.contact{padding:96px 0 72px}
+.contact h2{font-size:clamp(2.4rem,5vw,3.8rem);font-weight:800;letter-spacing:-.02em;margin:14px 0 18px}
+.contact .lede{color:#e2cfc8;max-width:56ch}
+.clist{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.clist div{background:var(--surface);padding:18px 20px}
+.clist dt{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-bottom:4px}
+.clist dd{margin:0;font-weight:500;word-break:break-word}
+.clist .todo{color:var(--warn);font-family:var(--mono);font-size:.82rem}
+footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:.85rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+footer em{font-family:var(--display);font-style:normal;color:var(--ink)}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#top">fatmah<b>@</b>dfir:~$</a>
+    <div class="navlinks">
+      <a href="#about">About</a>
+      <a href="#experience">Experience</a>
+      <a href="#projects">Projects</a>
+      <a href="#investigations">Investigations</a>
+      <a href="#skills">Skills</a>
+      <a href="#training">Education</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Cybersecurity Graduate · Saudi Arabia</div>
+      <h1>Fatmah Alhusieen</h1>
+      <p class="role">SOC &amp; Digital Forensics. Turning security events into actionable insights.</p>
+      <div class="tracks">
+        <span class="chip">SOC</span><span class="chip">DFIR</span><span class="chip">CTI</span><span class="chip">Malware Analysis</span><span class="chip">Detection Engineering</span>
+      </div>
+      <p class="lede">Cybersecurity graduate from Umm Al-Qura University with First-Class Honors (GPA 3.95/4.00). My experience combines security operations, digital forensic investigations, threat intelligence, vulnerability assessment and incident response, built through cooperative training at the Ministry of Hajj and Umrah, Tuwaiq Academy's forensics bootcamp, and hands-on security projects.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#projects">Explore my projects</a>
+        <a class="btn" href="https://www.linkedin.com/in/fatmah-al-husieen-b25098274/" target="_blank" rel="noopener">Connect on LinkedIn</a>
+        <a class="btn" href="https://github.com/Fatomhu" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+
+    <aside class="log" aria-label="Career timeline">
+      <div class="log-head"><span>timeline.log</span><span>● reconstructed</span></div>
+      <ol>
+        <li><time>2022</time><div class="ev"><b>Started B.Sc. Cybersecurity</b><small>Umm Al-Qura University, Makkah</small></div></li>
+        <li><time>2025-03</time><div class="ev"><b>Cooperative trainee, Information Security</b><small>Ministry of Hajj and Umrah · SOC, VM, CTI, GRC</small></div></li>
+        <li><time>2025–26</time><div class="ev"><b>Built CyberTwin</b><small>Graduation project · smart-home Digital Twin</small></div></li>
+        <li><time>2026</time><div class="ev"><b>Advanced Cybercrime &amp; DFIR Bootcamp</b><small>Tuwaiq Academy · disk, memory, mobile, network</small></div></li>
+        <li><time>2026</time><div class="ev"><b>Wazuh lab: 25 healthcare use cases</b><small>12 validated in documented testing</small></div></li>
+        <li><time>2026</time><div class="ev"><b>Graduated, First-Class Honors</b><small>GPA 3.95 / 4.00</small></div></li>
+      </ol>
+      <p class="quote">Effective cybersecurity means understanding the story behind the evidence.</p>
+    </aside>
+  </div>
+</header>
+
+<main>
+
+<section class="block" id="about">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>01</b> / about</div><div><h2>About me</h2></div></div>
+    <div class="about indent">
+      <div class="prose">
+        <p>I am a cybersecurity graduate from Umm Al-Qura University in Saudi Arabia. My path has been shaped by a strong interest in how cyberattacks happen, how they can be detected, and how digital evidence can be used to investigate them.</p>
+        <p>During my cooperative training at the Ministry of Hajj and Umrah, I gained exposure to enterprise security operations: SOC workflows, vulnerability management, threat intelligence, compliance, risk management and incident response. To sharpen my investigation skills, I joined Tuwaiq Academy's Advanced Cybercrime and Digital Forensics Bootcamp, working across Windows, Linux, mobile devices, memory and network traffic.</p>
+        <p>My practical work includes analyzing suspicious network activity, investigating malware-related artifacts, developing detection use cases in Wazuh, examining digital evidence, and mapping attacker behavior to MITRE ATT&amp;CK. I want to contribute to a Blue Team where I can improve threat detection, support incident investigations and help organizations strengthen their security posture.</p>
+        <p>Identifying alerts is the start. Understanding the story behind the evidence is the job.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Degree</dt><dd>B.Sc. Cybersecurity</dd></div>
+        <div><dt>University</dt><dd>Umm Al-Qura University</dd></div>
+        <div><dt>GPA</dt><dd>3.95 / 4.00</dd></div>
+        <div><dt>Distinction</dt><dd>First-Class Honors</dd></div>
+        <div><dt>Focus</dt><dd>SOC · DFIR · CTI</dd></div>
+        <div><dt>Based in</dt><dd>Saudi Arabia</dd></div>
+        <div><dt>Open to</dt><dd>Roles incl. Riyadh</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="experience">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>02</b> / experience</div><div><h2>Professional experience</h2></div></div>
+    <article class="xp indent">
+      <div class="xp-top">
+        <div><h3>Cybersecurity Cooperative Trainee</h3><div class="org">Ministry of Hajj and Umrah · Information Security Department</div></div>
+        <div class="when">MAR 2025 → JUN 2025</div>
+      </div>
+      <p class="xp-intro">Practical exposure to cybersecurity operations, governance, vulnerability management and enterprise security infrastructure.</p>
+      <div class="xp-grid">
+        <div><h4>Security Operations &amp; Monitoring</h4><ul class="ticks">
+          <li>Exposure to SOC operations and multi-tier monitoring workflows.</li>
+          <li>Worked with Splunk for event analysis, log monitoring and alert investigation.</li>
+          <li>Explored firewall infrastructure and network segmentation.</li>
+          <li>Learned incident escalation and defensive response procedures.</li></ul></div>
+        <div><h4>Vulnerability Management</h4><ul class="ticks">
+          <li>Worked with Tenable/Nessus in assessment and management activities.</li>
+          <li>Reviewed findings and prioritized risk by severity and CVSS.</li>
+          <li>Exposure to remediation tracking, reporting and risk acceptance.</li></ul></div>
+        <div><h4>Threat Intelligence</h4><ul class="ticks">
+          <li>Used Recorded Future in threat intelligence activities.</li>
+          <li>Explored indicators, threat context and organizational relevance.</li>
+          <li>Learned how intelligence supports monitoring and defensive decisions.</li></ul></div>
+        <div><h4>Governance, Risk &amp; Compliance</h4><ul class="ticks">
+          <li>Worked with requirements aligned to NCA ECC, CSCC and DCC.</li>
+          <li>Exposure to ISO/IEC 27001 practices.</li>
+          <li>Supported evidence collection, control assessment and risk documentation.</li></ul></div>
+        <div><h4>Incident Response &amp; Exercises</h4><ul class="ticks">
+          <li>Took part in exercises with ransomware and operational-disruption scenarios.</li>
+          <li>Studied IR procedures, coordination and recovery considerations.</li>
+          <li>Exposure to DDoS protection with Cloudflare and SIEM monitoring.</li></ul></div>
+      </div>
+      <p class="takeaway"><span>KEY TAKEAWAY</span>Connected cybersecurity theory with real enterprise operations, and confirmed my direction toward defensive security, threat detection and incident investigation.</p>
+    </article>
+  </div>
+</section>
+
+<section class="block" id="projects">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>03</b> / case files</div><div><h2>Featured projects</h2><p>Each project is documented as a case file. Results only include what was measured and verified; work still in progress is labeled as such.</p></div></div>
+
+    <div class="cases">
+
+      <!-- 01 CyberTwin -->
+      <article class="case">
+        <div class="strip"><span>CASE <b>FA-01</b></span><span>Graduation Project · Umm Al-Qura University</span><span><b>2025–2026</b></span><span class="status ok">Completed</span></div>
+        <div class="case-body">
+          <div>
+            <h3>CyberTwin: Security-Centric Digital Twin for Smart Homes</h3>
+            <div class="sum">
+              <p>A Digital Twin platform that improves visibility, monitoring and investigation of security events in smart-home environments by giving connected IoT devices a live digital representation in one unified interface.</p>
+              <p>Smart homes mix devices with weak authentication, insecure communications and outdated firmware, and traditional monitoring rarely shows how an event affects the devices around it. CyberTwin visualizes those interactions and keeps security logs for investigation.</p>
+            </div>
+          </div>
+          <div class="side">
+            <div class="metric"><strong>11</strong><span>frontend tests completed successfully</span></div>
+            <div class="metric"><strong>20</strong><span>devices modeled: 4 physical, 16 simulated</span></div>
+            <div><h4>Stack</h4><div class="tags"><span>Home Assistant</span><span>MQTT</span><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>Docker</span><span>3D visualization</span></div></div>
+          </div>
+        </div>
+        <details>
+          <summary>Open full case notes</summary>
+          <div class="more">
+            <div><h4>Security scenarios</h4><ol class="steps"><li>Unauthorized access</li><li>DoS / DDoS</li><li>Device or identity spoofing</li><li>Network eavesdropping</li><li>Firmware compromise and malware-related activity</li></ol></div>
+            <div><h4>Implementation highlights</h4><ul class="ticks"><li>Security event logging and investigation-oriented visualization.</li><li>Local-only data processing to support privacy.</li><li>Event replay and attack visualization concepts.</li><li>Low-latency event processing as a design target.</li></ul></div>
+            <div><h4>My contribution</h4><p>Frontend implementation, interface testing, demo preparation and presentation. Worked with the team to communicate how the system supports security visibility and incident understanding.</p></div>
+            <div><h4>Skills</h4><div class="tags"><span>IoT Security</span><span>Digital Twin</span><span>Security Monitoring</span><span>Frontend</span><span>Docker</span><span>Teamwork</span><span>Presentation</span></div></div>
+          </div>
+        </details>
+      </article>
+
+      <!-- 02 Wazuh -->
+      <article class="case">
+        <div class="strip"><span>CASE <b>FA-02</b></span><span>SOC · Detection Engineering · SIEM</span><span><b>2026</b></span><span class="status partial">Validation in progress</span></div>
+        <div class="case-body">
+          <div>
+            <h3>Healthcare Security Monitoring &amp; Detection Engineering with Wazuh</h3>
+            <div class="sum">
+              <p>A hands-on lab that detects suspicious activity in a simulated healthcare environment, where patient data and system availability are critical. I designed custom detection use cases, collected endpoint telemetry, validated rules and investigated the resulting alerts.</p>
+              <p>Scenarios cover authentication abuse, privilege escalation, malicious execution, unauthorized access to patient data and persistence.</p>
+            </div>
+          </div>
+          <div class="side">
+            <div class="metric" style="display:block"><div style="display:flex;align-items:baseline;gap:12px"><strong>12 / 25</strong><span>use cases validated in documented testing</span></div><div class="bar" role="img" aria-label="12 of 25 validated"><i style="width:48%"></i></div></div>
+            <div><h4>Lab environment</h4><div class="tags"><span>Wazuh Manager · Ubuntu</span><span>Windows 10</span><span>Ubuntu endpoint</span><span>Kali (attack sim)</span><span>Sysmon</span><span>VMware</span></div></div>
+          </div>
+        </div>
+        <details>
+          <summary>Open full case notes</summary>
+          <div class="more">
+            <div><h4>Implementation</h4><ul class="ticks"><li>Deployed Wazuh with Windows and Ubuntu agents.</li><li>Configured Sysmon for Windows telemetry.</li><li>Built a library of 25 healthcare-oriented use cases.</li><li>Wrote custom rules and tested each scenario.</li><li>Configured FIM and explored VirusTotal integration.</li><li>Implemented and tested blacklist-based Active Response.</li></ul></div>
+            <div><h4>Tested scenarios include</h4><ul class="ticks"><li>Windows brute force</li><li>Unauthorized local admin creation</li><li>Suspicious PowerShell execution</li><li>Office apps spawning shells</li><li>System enumeration</li><li>Defender tampering commands</li><li>Ransomware-like mass file changes</li><li>Patient data archiving and deletion</li><li>Sudo privilege escalation and group changes</li><li>Cron-based persistence</li></ul></div>
+            <div><h4>What I learned</h4><ul class="ticks"><li>How endpoint telemetry becomes SIEM detections.</li><li>Writing and testing custom rules.</li><li>Investigating alerts with event context.</li><li>Finding false-negative conditions in detection logic.</li><li>Alert-driven automated response.</li></ul><p class="note" style="margin-top:14px">The remaining 13 scenarios need further validation or troubleshooting.</p></div>
+          </div>
+        </details>
+      </article>
+
+      <!-- 03 Rhadamanthys -->
+      <article class="case">
+        <div class="strip"><span>CASE <b>FA-03</b></span><span>Malware Analysis · Network Forensics</span><span><b>2026</b></span><span class="status ok">Static &amp; network analysis</span></div>
+        <div class="case-body">
+          <div>
+            <h3>Rhadamanthys Infostealer: Static &amp; Network Forensic Analysis</h3>
+            <div class="sum">
+              <p>A lab investigation of artifacts from Rhadamanthys, an information-stealing malware family. I reconstructed the apparent execution chain, examined suspicious scripts and binaries, and analyzed post-infection traffic for command-and-control infrastructure.</p>
+              <p>Evidence included compressed malware artifacts, deobfuscated script content, executable components and a post-infection PCAP.</p>
+            </div>
+          </div>
+          <div class="side">
+            <div><h4>Execution chain</h4><p style="font-size:.92rem;color:#e2cfc8"><code>Armed.scr</code> → AutoIt interpreter → <code>Rhadamanthys.a3x</code></p></div>
+            <div><h4>Network indicators (defanged)</h4><p style="font-size:.92rem;color:#e2cfc8;display:grid;gap:6px"><code>104.164.55[.]44</code><code>easystatus[.]company</code></p><p class="note" style="margin-top:10px">Historical artifacts from this investigation. Not proof of current malicious activity without fresh validation.</p></div>
+          </div>
+        </div>
+        <details>
+          <summary>Open full case notes</summary>
+          <div class="more">
+            <div><h4>Static analysis</h4><p>Examined how the suspicious script, AutoIt interpreter and compiled AutoIt bytecode relate. Reviewed decompiled script content for execution behavior, environment checks and suspicious Windows API usage.</p></div>
+            <div><h4>Notable findings</h4><ul class="ticks"><li>Antivirus-related process checks.</li><li>Process and memory APIs: <code>CreateProcessW</code>, <code>NtWriteVirtualMemory</code>, <code>VirtualAllocExNuma</code>.</li><li>Process-creation and memory-manipulation logic.</li><li>Artifact extraction and file reconstruction behavior.</li></ul></div>
+            <div><h4>Network forensics</h4><p>Used Wireshark to inspect TCP streams, review TLS traffic and identify suspicious external infrastructure in the post-infection capture.</p><div class="tags" style="margin-top:12px"><span>AutoIt</span><span>Static Analysis</span><span>Wireshark</span><span>PCAP</span><span>Windows Internals</span><span>IOC Extraction</span></div></div>
+          </div>
+        </details>
+      </article>
+
+      <!-- 04 DFIR -->
+      <article class="case">
+        <div class="strip"><span>CASE <b>FA-04</b></span><span>Digital Forensics · Tuwaiq Academy</span><span><b>2026</b></span><span class="status ok">Completed</span></div>
+        <div class="case-body">
+          <div>
+            <h3>Digital Forensics Investigations: Windows, Memory &amp; Mobile Evidence</h3>
+            <div class="sum">
+              <p>Multiple practical investigations across disk images, memory captures, OS artifacts, Android and iOS extractions, and network traffic. Each one focused on extracting relevant evidence, interpreting artifacts, validating findings and documenting conclusions.</p>
+            </div>
+            <div style="margin-top:22px"><h4>Methodology</h4><ol class="steps" style="columns:2 180px;column-gap:24px"><li>Evidence identification</li><li>Acquisition or examination</li><li>Integrity verification</li><li>Artifact extraction</li><li>Timeline reconstruction</li><li>Technical analysis</li><li>Findings documentation</li><li>Investigation reporting</li></ol></div>
+          </div>
+          <div class="side">
+            <div><h4>Tools</h4><div class="tags"><span>Autopsy</span><span>FTK Imager</span><span>Volatility 3</span><span>Magnet AXIOM</span><span>ALEAPP</span><span>EZ Tools</span><span>Wireshark</span></div></div>
+            <div><h4>Areas</h4><ul class="ticks"><li>Windows disk: file systems, metadata, deletion evidence</li><li>Memory: process trees, file scanning, MFT analysis</li><li>Windows artifacts: event logs, user activity</li><li>Mobile: app databases, location, media</li><li>Network: suspicious communications</li></ul></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 05 CTI -->
+      <article class="case">
+        <div class="strip"><span>CASE <b>FA-05</b></span><span>CTI · Threat Actor Profiling</span><span><b>2026</b></span><span class="status ok">Completed</span></div>
+        <div class="case-body">
+          <div>
+            <h3>Cyber Threat Intelligence: From Threat Reports to Actionable Intelligence</h3>
+            <div class="sum">
+              <p>Turned public threat reporting into structured intelligence a SOC can use: adversary behavior, technical indicators, ATT&amp;CK techniques and defensive recommendations.</p>
+              <p>Example investigation: public reporting on the <b>ALPHV/BlackCat</b> ransomware threat, focusing on attacker behavior, indicators and defensive considerations.</p>
+            </div>
+          </div>
+          <div class="side">
+            <div><h4>Workflow</h4><ol class="steps"><li>Threat report review</li><li>Threat actor profiling</li><li>IOC extraction (IPs, domains, hashes)</li><li>Enrichment with VirusTotal</li><li>MITRE ATT&amp;CK mapping</li><li>SOC recommendations</li></ol></div>
+            <div><h4>Deliverables</h4><div class="tags"><span>CTI report</span><span>Actor profile</span><span>IOC summary</span><span>ATT&amp;CK map</span><span>Recommendations</span></div></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 06 Network -->
+      <article class="case">
+        <div class="strip"><span>CASE <b>FA-06</b></span><span>Network Security · Architecture</span><span><b>2026</b></span><span class="status ok">Completed</span></div>
+        <div class="case-body">
+          <div>
+            <h3>Secure University Web Infrastructure</h3>
+            <div class="sum">
+              <p>A defense-in-depth network design for a university web environment, with layered controls protecting web applications, servers, databases and privileged administrative access.</p>
+              <p>Deliverables: architecture diagram, control placement, attack scenarios, mitigation mapping and an explanation of each control's responsibility.</p>
+            </div>
+          </div>
+          <div class="side">
+            <div><h4>Components</h4><div class="tags"><span>WAF</span><span>Switch</span><span>Web server</span><span>DB server</span><span>PAM</span><span>EDR</span><span>HIDS</span><span>VLAN segmentation</span></div></div>
+            <div><h4>Design goals</h4><ul class="ticks"><li>Block web attacks at the WAF.</li><li>Separate critical components.</li><li>Restrict privileged access.</li><li>Monitor endpoint and server behavior.</li><li>Protect sensitive database resources.</li></ul></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 07 SaudiVision -->
+      <article class="case dev">
+        <div class="strip"><span>CASE <b>FA-07</b></span><span>OSINT · Threat Research</span><span class="status plan">In development · concept &amp; planning</span></div>
+        <div class="case-body">
+          <div>
+            <h3>SaudiVision: Saudi-Focused OSINT Platform</h3>
+            <div class="sum">
+              <p>A proposed platform for structured open-source intelligence investigations in a Saudi context, combining public information, image-based contextual analysis and geographic reasoning, with privacy-conscious and ethical practices built in.</p>
+              <p class="note">Current stage: feature definition, architecture design and implementation roadmap.</p>
+            </div>
+          </div>
+          <div class="side">
+            <div><h4>Planned capabilities</h4><ul class="ticks"><li>Public-source collection</li><li>Image-based context analysis</li><li>Geographic clue identification</li><li>Source correlation</li><li>Structured OSINT reporting</li></ul></div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="block" id="investigations">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>04</b> / library</div><div><h2>Investigation library</h2><p>Practical forensic cases from training and self-directed labs. Each case is documented from background and objectives through timeline, indicators and lessons learned.</p></div></div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Case</th><th>Investigation</th><th>Evidence &amp; techniques</th></tr></thead>
+        <tbody>
+          <tr><td>INV-01</td><td>Windows Memory Investigation</td><td>Volatility 3, process analysis, file artifact recovery</td></tr>
+          <tr><td>INV-02</td><td>Windows Disk Forensics</td><td>FTK Imager, file system artifacts, digital evidence</td></tr>
+          <tr><td>INV-03</td><td>Android Forensic Investigation</td><td>SQLite, application data, files and media</td></tr>
+          <tr><td>INV-04</td><td>iOS Forensic Examination</td><td>Mobile extraction, device artifact analysis</td></tr>
+          <tr><td>INV-05</td><td>Drone Forensics</td><td>Flight logs, GPS data, flight path reconstruction</td></tr>
+          <tr><td>INV-06</td><td>Phishing Email Investigation</td><td>SMTP headers, Base64 decoding, suspicious attachments</td></tr>
+          <tr><td>INV-07</td><td>Network Malware Investigation</td><td>Wireshark, HTTP POST, TLS, network indicators</td></tr>
+          <tr><td>INV-08</td><td>Windows Artifact Timeline</td><td>Event logs, user activity artifacts, timeline</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="method" aria-label="Case report structure">
+      <div><span>01</span>Case background</div><div><span>02</span>Objectives</div><div><span>03</span>Evidence overview</div><div><span>04</span>Methodology</div><div><span>05</span>Technical findings</div><div><span>06</span>Timeline of events</div><div><span>07</span>Indicators &amp; artifacts</div><div><span>08</span>Conclusion</div><div><span>09</span>Lessons learned</div><div><span>10</span>Supporting evidence</div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="skills">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>05</b> / skills</div><div><h2>Technical skills</h2></div></div>
+    <div class="skills">
+      <div class="skill"><h3>Security Operations &amp; Detection</h3><div class="tags"><span>SIEM</span><span>Wazuh</span><span>Splunk</span><span>Log analysis</span><span>Alert triage</span><span>Detection engineering</span><span>Custom rules</span><span>Sysmon</span><span>FIM</span><span>Active Response</span><span>MITRE ATT&amp;CK</span></div></div>
+      <div class="skill"><h3>Digital Forensics</h3><div class="tags"><span>Autopsy</span><span>FTK Imager</span><span>Volatility 3</span><span>Magnet AXIOM</span><span>ALEAPP</span><span>EZ Tools</span><span>ExifTool</span><span>Windows artifacts</span><span>Memory forensics</span><span>Disk &amp; FS forensics</span><span>Mobile forensics</span><span>Timelines</span><span>Hash verification</span></div></div>
+      <div class="skill"><h3>Network Forensics</h3><div class="tags"><span>Wireshark</span><span>PCAP analysis</span><span>TCP/IP</span><span>HTTP</span><span>DNS</span><span>SMTP</span><span>TLS</span><span>Network IOCs</span></div></div>
+      <div class="skill"><h3>Threat Intelligence &amp; Malware</h3><div class="tags"><span>CTI</span><span>IOC analysis</span><span>VirusTotal</span><span>Recorded Future</span><span>Static analysis</span><span>Behavioral analysis</span><span>Phishing analysis</span><span>TTP analysis</span><span>CTI reporting</span></div></div>
+      <div class="skill"><h3>Vulnerability Management &amp; GRC</h3><div class="tags"><span>Tenable / Nessus</span><span>Vulnerability assessment</span><span>CVSS prioritization</span><span>NCA ECC</span><span>CSCC</span><span>DCC</span><span>ISO/IEC 27001</span><span>Risk assessment</span><span>Compliance evidence</span></div></div>
+      <div class="skill"><h3>Programming &amp; Environments</h3><div class="tags"><span>Python</span><span>Bash</span><span>Java</span><span>C</span><span>SQL</span><span>HTML/CSS/JS</span><span>Linux</span><span>Windows</span><span>VMware</span><span>Docker</span><span>Git / GitHub</span></div></div>
+    </div>
+    <div class="toolkit" aria-label="Core toolkit">
+      <span>Wazuh</span><span>Splunk</span><span>Wireshark</span><span>Volatility 3</span><span>Autopsy</span><span>FTK Imager</span><span>Magnet AXIOM</span><span>ALEAPP</span><span>Tenable</span><span>VirusTotal</span><span>Recorded Future</span><span>Sysmon</span><span>Docker</span><span>VMware</span><span>Python</span>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="training">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>06</b> / education</div><div><h2>Education &amp; training</h2></div></div>
+    <div class="edu">
+      <div>
+        <div class="mono" style="color:var(--tag)">2022 → 2026 · MAKKAH</div>
+        <h3>B.Sc. in Cybersecurity</h3>
+        <div style="color:var(--muted)">Umm Al-Qura University</div>
+        <div class="gpa"><div><strong>3.95</strong><span>GPA out of 4.00</span></div><div><strong>1st</strong><span>Class Honors</span></div></div>
+        <p style="margin-top:20px;color:#e2cfc8;font-size:.93rem"><b style="color:var(--ink)">Graduation project:</b> CyberTwin, a security-focused Digital Twin platform for smart-home device monitoring, event analysis and attack visualization.</p>
+      </div>
+      <div>
+        <h4 class="mono" style="color:var(--tag);font-weight:500;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px">Relevant study</h4>
+        <ul class="ticks cols"><li>Network Security</li><li>Digital Forensics</li><li>Incident Response</li><li>Cryptography &amp; PKI</li><li>Penetration Testing &amp; VA</li><li>Governance, Risk &amp; Compliance</li><li>OS &amp; Network Administration</li><li>Secure Software Development</li><li>Cyber Threat Analysis</li></ul>
+      </div>
+    </div>
+    <div class="train">
+      <article><div class="when">2026</div><h3>Advanced Cybercrime &amp; Digital Forensics Bootcamp</h3><div class="org">Tuwaiq Academy</div><p>Windows and Linux, memory, mobile and network forensics; file system examination; malware-related investigation; forensic reporting.</p></article>
+      <article><div class="when">40 HOURS</div><h3>Advanced Cybersecurity Program</h3><div class="org">KAUST Academy with the National Cybersecurity Authority (NCA)</div><p>Advanced training in specialized security concepts and practical professional development.</p></article>
+      <article><div class="when">2026</div><h3>Jaheziah Excellence Badge</h3><div class="org">Professional development</div><p>Recognized for achievement in professional development activities.</p></article>
+      <article><div class="when">IN PREPARATION</div><h3>CompTIA Security+</h3><div class="org">Exam preparation</div><p>Strengthening foundational and applied security knowledge ahead of the certification exam.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="approach">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>07</b> / method</div><div><h2>How I approach investigations</h2></div></div>
+    <div class="approach">
+      <div><span>01</span><b>Identify</b><p>Understand the suspicious activity, scope and available data sources.</p></div>
+      <div><span>02</span><b>Collect</b><p>Gather logs, captures, images and endpoint artifacts while preserving integrity.</p></div>
+      <div><span>03</span><b>Analyze</b><p>Correlate events and surface the behaviors and indicators that matter.</p></div>
+      <div><span>04</span><b>Map</b><p>Relate observed behavior to known TTPs, including MITRE ATT&amp;CK.</p></div>
+      <div><span>05</span><b>Validate</b><p>Separate confirmed findings from hypotheses and record limitations.</p></div>
+      <div><span>06</span><b>Report</b><p>Turn technical evidence into clear findings and actionable recommendations.</p></div>
+    </div>
+    <p class="closing">The goal is to understand what happened, how it happened, and what will make the next one harder.</p>
+  </div>
+</section>
+
+<section class="block" id="interests">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>08</b> / next</div><div><h2>Career interests</h2></div></div>
+    <div class="two indent">
+      <div style="color:#e2cfc8;display:grid;gap:16px;max-width:60ch">
+        <p>I am looking to grow in defensive cybersecurity: investigating real-world security challenges, learning from experienced professionals and continuously building my technical depth.</p>
+        <p>Long term, I want to connect threat intelligence, detection engineering and digital forensics to support effective incident response.</p>
+      </div>
+      <ul class="roles">
+        <li>SOC Analyst <span>Blue Team</span></li>
+        <li>Digital Forensics <span>DFIR</span></li>
+        <li>Incident Response <span>DFIR</span></li>
+        <li>Cyber Threat Intelligence <span>CTI</span></li>
+        <li>Threat Detection &amp; Hunting <span>SOC</span></li>
+        <li>Junior Malware Analyst <span>RE</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <div class="eyebrow">Let's connect</div>
+    <h2>Interested in cybersecurity, forensics and threat investigation?</h2>
+    <p class="lede">I am always happy to connect with security professionals, exchange knowledge and explore opportunities in defensive security, including roles in Riyadh.</p>
+    <dl class="clist">
+      <div><dt>LOCATION</dt><dd>Saudi Arabia</dd></div>
+      <div><dt>LINKEDIN</dt><dd><a href="https://www.linkedin.com/in/fatmah-al-husieen-b25098274/" target="_blank" rel="noopener">fatmah-al-husieen</a></dd></div>
+      <div><dt>GITHUB</dt><dd><a href="https://github.com/Fatomhu" target="_blank" rel="noopener">github.com/Fatomhu</a></dd></div>
+    </dl>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap"><span>© 2026 Fatmah Alhusieen · Cybersecurity Portfolio</span><em>Turning curiosity into investigation, and investigation into stronger security.</em></div>
+</footer>
+
+</body>
+</html>
