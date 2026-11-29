@@ -433,6 +433,11 @@ footer em{font-family:var(--display);font-style:normal;color:var(--ink)}
   <div class="wrap">
     <div class="sec-head"><div class="idx"><b>02</b> / case files</div><div><h2>Investigation archive</h2><p>Practical investigations from the Tuwaiq bootcamp and university work. Filter by discipline and open any case. Full evidence and reports are being added case by case.</p></div></div>
     <div class="filters" id="caseFilters"></div>
+    <div class="panel" style="margin-bottom:20px;display:grid;gap:10px">
+      <h3 style="margin:0">Drone Forensics</h3>
+      <p style="color:var(--soft);font-size:.92rem">Beyond the lab cases shown here, I have hands-on experience analyzing data from real flights within Saudi Arabia: reconstructing flight paths and analyzing the related digital evidence. Some of this work is not available to show, to protect confidentiality.</p>
+      <p dir="rtl" lang="ar" style="color:var(--soft);font-size:.92rem">إلى جانب القضايا المختبرية المعروضة هنا، لدي خبرة عملية في تحليل بيانات رحلات حقيقية داخل المملكة العربية السعودية، وإعادة بناء مسارات الطيران وتحليل الأدلة الرقمية المرتبطة بها. بعض هذه الأعمال غير متاح للعرض حفاظًا على السرية.</p>
+    </div>
     <div class="grid" id="caseGrid"></div>
   </div>
 </section>
@@ -653,7 +658,7 @@ $('#ctReset').onclick=()=>{$('#ctOut').innerHTML='<span class="idle">Choose a de
 /* ---------- Mustadil ---------- */
 const muScenes={
   coast:{label:'Coastal street',desc:'A seaside road with palm trees, white low-rise buildings and Arabic shop signs.',clues:[['Language','Arabic signage','Narrows to Arabic-speaking regions'],['Vegetation','Date palms along the road','Hot, arid-to-coastal climate'],['Architecture','White low-rise blocks with flat roofs','Common across the Gulf and Red Sea coasts'],['Terrain','Sea at road level, no mountains in view','Flat coastal plain']],res:[['Red Sea coast (e.g. Jeddah corniche area)',62],['Arabian Gulf coast (e.g. Dammam / Khobar)',28],['Other Gulf coastline',10]]},
-  mount:{label:'Mountain road',desc:'A winding road through green terraced hills, fog in the distance, stone houses.',clues:[['Terrain','Terraced green slopes','High-altitude farming'],['Weather','Low cloud and fog','Elevation with seasonal moisture'],['Architecture','Stone houses with small windows','Traditional highland building style'],['Road','Hairpin bends with guard rails','Steep escarpment']],res:[['Asir highlands (Abha area)',58],['Al-Baha highlands',30],['Other southwestern highlands',12]]},
+  mount:{label:'Mountain road',desc:'A winding road through green terraced hills, fog in the distance, stone houses.',clues:[['Terrain','Terraced green slopes','High-altitude farming'],['Weather','Low cloud and fog','Elevation with seasonal moisture'],['Architecture','Stone houses with small windows','Traditional highland building style'],['Road','Hairpin bends with guard rails','Steep escarpment']],res:[['Asir highlands',58],['Al-Baha highlands',30],['Other southwestern highlands',12]]},
   desert:{label:'Desert highway',desc:'A straight highway through red sand dunes, a green road sign, power lines.',clues:[['Terrain','Red-orange sand dunes','Iron-rich sand, typical of specific sand seas'],['Road signs','Green sign with Arabic and English','Saudi highway signage convention'],['Infrastructure','High-voltage lines along the road','Inter-city corridor'],['Light','High sun, short shadows','Midday, low latitude']],res:[['Central Saudi Arabia (Riyadh outskirts)',55],['Ad-Dahna sand belt',33],['Other inter-city corridor',12]]}
 };
 const muImg=optGroup('#muImg',Object.entries(muScenes).map(([id,s])=>({id,label:s.label})));
@@ -725,7 +730,6 @@ const P='<span class="pending">Being added from the original report</span>';
 const cases=[
   ['Drone','DJI Phantom Investigation','Flight logs and media from a DJI Phantom','AirData, ExifTool'],
   ['Drone','Canada VTOL Investigation','VTOL drone evidence and flight data','AirData'],
-  ['Drone','Abha–Bisha Flight Reconstruction','Reconstructing a flight path from GPS records','AirData, ExifTool'],
   ['Computer','Mr. John Disk Investigation','Disk image examination of a suspect’s computer','Autopsy, FTK Imager'],
   ['Computer','Deleted Virtual Machine Investigation','Recovering and examining a deleted VM','FTK Imager, Autopsy'],
   ['Computer','Windows Case INC-8941','Windows incident investigation','EZ Tools, Event Logs'],
