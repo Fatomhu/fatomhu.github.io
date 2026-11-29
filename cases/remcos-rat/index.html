@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remcos RAT Analysis | Fatmah Alhusieen</title>
+<meta name="description" content="Static and dynamic analysis of a Remcos 4.2.0 Pro sample: RC4-encrypted SETTINGS resource, keylogger, mutex, UAC bypass and persistence code, separated into what was observed and what exists only in code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/case.css">
+<script src="../../assets/js/i18n.js"></script>
+<style>
+/* Page idea: follow one sample from indicator, to code, to runtime trace. Every capability carries a status: observed at runtime, or present in code only. */
+.statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:22px;max-width:820px}
+@media (max-width:640px){.statrow{grid-template-columns:repeat(2,1fr)}}
+.statrow div{background:var(--surface);padding:14px 16px}
+.statrow strong{display:block;font-family:var(--display);font-size:1.7rem;font-weight:800;line-height:1.1;direction:ltr;text-align:start}
+.statrow span{font-size:.8rem;color:var(--muted)}
+.hash{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:14px;word-break:break-all;direction:ltr;text-align:start}
+.chip2{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.68rem;padding:2px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.c-obs{color:var(--ok)}.c-code{color:var(--plan)}.c-try{color:var(--warn)}.c-tool{color:#d6c1b9}.c-no{color:var(--muted)}
+.kvg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kvg div{background:var(--surface);padding:11px 14px}
+.kvg dt{font-family:var(--mono);font-size:.66rem;color:var(--muted);text-transform:uppercase}
+.kvg dd{margin:3px 0 0;font-size:.9rem;font-weight:500;word-break:break-all}
+.sixty{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:20px}
+.sixty ol{margin:8px 0 0;padding-inline-start:20px;display:grid;gap:8px;color:var(--soft)}
+
+/* journey */
+.phases{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}
+@media (max-width:820px){.phases{grid-template-columns:1fr 1fr}}
+.phlink{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 12px;text-align:start;display:grid;gap:3px;color:var(--ink);text-decoration:none}
+.phlink:hover{border-color:var(--tag)}
+.phlink span{font-family:var(--mono);font-size:.68rem;color:var(--tag)}
+.phlink b{font-family:var(--display);font-size:.95rem;font-weight:600;line-height:1.2}
+html[lang="ar"] .phlink b{font-family:var(--arabic)}
+.phase{scroll-margin-top:90px}
+.phase{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:22px;display:grid;gap:16px}
+.phase .q{font-family:var(--display);font-size:1.25rem;line-height:1.35}
+html[lang="ar"] .phase .q{font-family:var(--arabic)}
+.phase .ans{border-inline-start:3px solid var(--tag);padding:8px 14px;background:var(--well);border-radius:6px;color:var(--soft)}
+.flist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.flist li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;color:var(--soft);font-size:.92rem}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.thumbs .ev-img{height:130px;display:flex;align-items:center;justify-content:center;background:#fff}
+.thumbs .ev-img img{width:100%;height:100%;object-fit:contain}
+
+/* PE explorer */
+.pe2{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
+@media (max-width:860px){.pe2{grid-template-columns:1fr}}
+.secs{display:grid;gap:4px}
+.secb{display:grid;grid-template-columns:96px 1fr 56px;gap:10px;align-items:center;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;width:100%;text-align:start;direction:ltr}
+.secb:hover{background:var(--well)}
+.secb[aria-pressed="true"]{border-color:var(--tag);background:var(--well)}
+.secb code{background:none;border:0;padding:0;color:var(--ink)}
+.secb .num{font-family:var(--mono);font-size:.75rem;color:var(--muted);text-align:end;font-variant-numeric:tabular-nums}
+.bar{height:9px;border-radius:5px;background:#3a2923;overflow:hidden;position:relative}
+.bar i{display:block;height:100%}
+.bar .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:#f7ebe6;opacity:.5}
+.pesec.sub{padding-inline-start:22px}
+.pesec.sub code{color:var(--soft);font-size:.85em}
+.sdesc{margin:0 0 6px;padding:0 10px;color:var(--soft);font-size:.86rem;line-height:1.5}
+.sdet{position:sticky;top:80px}
+.sdet{border:1px solid var(--line);border-radius:12px;background:var(--well);padding:18px;display:grid;gap:10px;align-content:start}
+.sdet h3{font-size:1.4rem}
+
+/* settings layout + call chain */
+.layout{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-family:var(--mono);font-size:.78rem;direction:ltr;margin:12px 0}
+.layout div{padding:12px 10px;display:grid;gap:2px;text-align:center}
+.layout b{color:var(--ink);font-weight:500}
+.layout span{color:var(--muted);font-size:.7rem}
+.chain2{display:grid;grid-template-columns:260px 1fr;gap:18px}
+@media (max-width:860px){.chain2{grid-template-columns:1fr}}
+main p,#conclusion .wrap>*,.ticks li,.src,.flist li{min-width:0;overflow-wrap:anywhere}
+.chain2>*,.pe2>*,.cdet>*,.fncard>*,.phase>*{min-width:0}
+.calls{list-style:none;margin:0;padding:0;display:grid;gap:4px;direction:ltr}
+.calls button{width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:.78rem;color:var(--soft);display:grid;gap:1px}
+.calls button span{color:var(--muted);font-size:.68rem}
+.calls button[aria-current="true"]{border-color:var(--tag);background:var(--well);color:var(--ink)}
+.calls a{display:grid;gap:1px;padding:7px 10px;border-radius:8px;font-family:var(--mono);font-size:.78rem;color:var(--soft);text-decoration:none;border:1px solid transparent}
+.calls a:hover{border-color:var(--tag);color:var(--ink)}
+.calls a span{color:var(--muted);font-size:.68rem}
+.calls{position:sticky;top:80px;align-self:start}
+@media (max-width:860px){.calls{position:static;display:flex;flex-wrap:wrap;gap:4px}}
+.fncard{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px;display:grid;gap:12px;scroll-margin-top:90px}
+.asm{background:#140d0b;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:.78rem;line-height:1.7;color:#e2cfc8;overflow-x:auto;white-space:pre;direction:ltr;text-align:left}
+.asm .c{color:#8d756c}
+.cdet{display:grid;gap:14px;align-content:start}
+
+/* capability matrix */
+.mfilter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.mfilter button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:.84rem;color:var(--muted)}
+.mfilter button[aria-pressed="true"]{border-color:var(--tag);color:var(--ink)}
+.matrix td{font-size:.86rem}
+.matrix td:first-child{white-space:normal;min-width:170px}
+.matrix .src{font-size:.8rem;color:var(--muted)}
+
+/* runtime lanes */
+.lanes{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.lanesvg{padding:12px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.lanesvg svg{width:100%;min-width:640px;height:auto;display:block;direction:ltr}
+.lt{fill:#b89c93;font:500 10.5px var(--mono)}
+.lane{fill:#20150f}
+.mk{cursor:pointer}
+.mk circle{stroke:#1b1210;stroke-width:2}
+.mk.on circle{stroke:#f7ebe6;stroke-width:2.5}
+.ldet{padding:6px 8px;overflow-x:auto}
+.evtbl{width:100%;border-collapse:collapse;font-size:.86rem;min-width:640px}
+.evtbl th{font-family:var(--mono);font-size:.66rem;color:var(--muted);text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);text-transform:uppercase}
+.evtbl td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.evtbl tr.on{background:#3a2620}
+.evtbl .src{color:var(--soft)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:7px;vertical-align:middle}
+.after{padding:12px 18px;border-top:1px solid var(--line);font-size:.86rem;color:var(--soft)}
+
+/* IOCs */
+.ioc td{vertical-align:middle}
+.ioc code{font-size:.8rem}
+.copy{font-family:var(--mono);font-size:.68rem;background:var(--well);border:1px solid var(--line);border-radius:5px;padding:3px 8px;color:var(--tag)}
+.two3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:860px){.two3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand ltr" href="../../index.html">fatmah<b>@</b>dfir:~$</a>
+    <div class="navr">
+      <div class="navlinks"><a href="../../index.html#malware" data-i18n="nav.back">Malware lab</a></div>
+      <button class="langbtn" type="button" lang="ar">العربية</button>
+    </div>
+  </div>
+</nav>
+
+<header class="case-hero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../../index.html#malware" data-i18n="crumb">Portfolio / Malware lab</a> / Remcos RAT</div>
+    <h1 data-i18n="h1">Remcos RAT: a “legitimate” tool turned trojan</h1>
+    <p class="hook" data-i18n="hook">A full static and dynamic analysis of a Remcos 4.2.0 Pro sample, from verifying the file’s identity to tracing its real effect on the machine. Every finding is tied to a screenshot, and every capability is marked as either observed at runtime or present in code only.</p>
+    <div class="banner" role="note" style="margin-top:18px;max-width:820px"><b>ⓘ</b><span data-i18n="safety"><b>Safety note.</b> The sample is a public one from MalwareBazaar, analysed in an isolated virtual machine. No executable sample is shared on this page; network indicators are defanged.</span></div>
+    <div class="statrow">
+      <div><strong>62/72</strong><span data-i18n="st.vt">engines flag it on VirusTotal</span></div>
+      <div><strong>4.2.0 Pro</strong><span data-i18n="st.ver">sample version (per published analysis)</span></div>
+      <div><strong>RC4</strong><span data-i18n="st.rc4">encrypts the configuration</span></div>
+      <div><strong>5</strong><span data-i18n="st.ph">analysis phases</span></div>
+    </div>
+    <p class="hash">SHA256 94a4e5c7a3524175c0306c5748c719a940a7bfbe778c5a16627193a684fa10f0</p>
+  </div>
+</header>
+
+<nav class="localnav" aria-label="Report sections"><div class="wrap">
+  <a href="#brief" data-i18n="ln.1">Overview</a><a href="#journey" data-i18n="ln.2">Five phases</a><a href="#pe" data-i18n="ln.3">PE &amp; entropy</a><a href="#config" data-i18n="ln.4">RC4 config</a><a href="#matrix" data-i18n="ln.5">Observed vs code</a><a href="#runtime" data-i18n="ln.6">Runtime trace</a><a href="#mitre" data-i18n="ln.7">MITRE</a><a href="#iocs" data-i18n="ln.8">IOCs</a><a href="#conclusion" data-i18n="ln.9">Conclusion</a><a href="#evidence" data-i18n="ln.10">Evidence</a>
+</div></nav>
+
+<main>
+
+<!-- OVERVIEW -->
+<section class="cs" id="brief">
+  <div class="wrap" style="display:grid;gap:26px">
+    <div class="brief">
+      <div class="prose">
+        <span class="k" data-i18n="b.k">Executive summary</span>
+        <h2 data-i18n="b.h">What the sample is, and what it does</h2>
+        <p data-i18n="b.p1">Remcos is a commercial remote-control tool sold as legitimate, but widely abused as a Remote Access Trojan. The difference between legitimate and malicious use is the owner’s permission and the functions enabled, so this analysis collects evidence of spying and control rather than relying on the product name.</p>
+        <p data-i18n="b.p2">Static and dynamic analysis showed that the sample hides its configuration in an encrypted resource named SETTINGS and decrypts it with RC4 at start-up; logs keystrokes system-wide and stores them encrypted in logs.dat; prevents multiple instances with the mutex Rmc-JQX1JF; and tries to reach its C2 over TLS, retrying about every 5 seconds. UAC bypass, Run-key persistence, browser data theft, screen capture and clipboard theft exist in the code but were not triggered during monitoring.</p>
+        <p data-i18n="b.p3"><b>Severity: high.</b> The sample gives an attacker full control of the machine and the ability to steal passwords and sensitive data.</p>
+      </div>
+      <div class="sixty">
+        <span class="k" data-i18n="s.k">The 60-second version</span>
+        <ol id="sixty"></ol>
+      </div>
+    </div>
+    <div>
+      <span class="k" data-i18n="sp.k">Sample profile</span>
+      <dl class="kvg ltr" id="profile"></dl>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <h3 data-i18n="lab.h">Lab setup</h3>
+        <ul class="ticks" id="labList"></ul>
+      </div>
+      <div class="panel">
+        <h3 data-i18n="m.h">Method</h3>
+        <p style="color:var(--soft);font-size:.92rem" data-i18n="m.p">Static analysis examines the file without running it; dynamic analysis runs it in isolation and watches what it actually does. A function found in code is a capability; a successful write, with its path and time, is evidence. This report keeps the two apart.</p>
+        <p style="color:var(--muted);font-size:.86rem;margin-top:10px" data-i18n="m.ref">The sample was chosen because a published static analysis (shadowshell.io) had already decoded its configuration, which made an independent comparison possible.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- JOURNEY -->
+<section class="cs" id="journey">
+  <div class="wrap">
+    <span class="k" data-i18n="j.k">Analysis path</span>
+    <h2 data-i18n="j.h">Five phases, each answering one question</h2>
+    <p class="lead" data-i18n="j.p">Initial triage → basic static → advanced static → basic dynamic → advanced dynamic. Each phase hands what it found to the next.</p>
+    <nav class="phases" id="phases" aria-label="Analysis phases"></nav>
+    <div id="phase" style="display:grid;gap:16px"></div>
+  </div>
+</section>
+
+<!-- PE -->
+<section class="cs" id="pe">
+  <div class="wrap">
+    <span class="k" data-i18n="pe.k">PE structure</span>
+    <h2 data-i18n="pe.h">Sections, resources and entropy</h2>
+    <p class="lead" data-i18n="pe.p">Entropy measures how random the bytes are, from 0 to 8. Section-level entropy looked normal; resource-level entropy exposed the encrypted SETTINGS. Select a row to see its screenshots.</p>
+    <div class="pe2">
+      <div>
+        <div class="secs" id="secs"></div>
+        <p class="cap ltr" style="margin-top:8px">0 ─────────── 4 ─────────── 8 · white tick = 7.0</p>
+      </div>
+      <div class="sdet" id="sdet" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONFIG -->
+<section class="cs" id="config">
+  <div class="wrap">
+    <span class="k" data-i18n="cf.k">Advanced static · IDA</span>
+    <h2 data-i18n="cf.h">How the configuration is decrypted</h2>
+    <p class="lead" data-i18n="cf.p">Starting from the imported FindResourceA and following cross-references (Xrefs) led to the code that loads SETTINGS and decrypts it with RC4, called in the first lines of WinMain.</p>
+    <div class="layout" aria-label="SETTINGS resource layout">
+      <div style="flex:1;background:#3a2620"><b>1 byte</b><span>key length · 0x76 = 118</span></div>
+      <div style="flex:6;background:#2f201b"><b>118-byte RC4 key</b><span>bytes 2 – 119</span></div>
+      <div style="flex:14;background:#251915"><b>encrypted configuration</b><span>size = total − 1 − key length</span></div>
+    </div>
+    <p class="cap" data-i18n="cf.cap">SETTINGS (RT_RCDATA, 1,273 bytes, entropy 7.847), as read by decrypt_config: the first byte is the key length, the key starts at the second byte, and the size of the encrypted part is computed as total − 1 − key length.</p>
+    <div class="chain2" style="margin-top:18px">
+      <ul class="calls" id="calls"></ul>
+      <div class="cdet" id="cdet"></div>
+    </div>
+  </div>
+</section>
+
+<!-- MATRIX -->
+<section class="cs" id="matrix">
+  <div class="wrap">
+    <span class="k" data-i18n="mx.k">Capability vs behaviour</span>
+    <h2 data-i18n="mx.h">What was observed, and what exists only in code</h2>
+    <p class="lead" data-i18n="mx.p">Everything executed in the first seconds was seen in every environment. Installation, persistence and UAC bypass were proven in code only and did not run during monitoring (ANY.RUN 70 seconds, local lab about 7 minutes).</p>
+    <div class="mfilter" id="mfilter"></div>
+    <div class="tbl"><table class="matrix"><thead><tr><th data-i18n="mx.c1">Capability</th><th data-i18n="mx.c2">Static evidence</th><th data-i18n="mx.c3">Runtime evidence</th><th data-i18n="mx.c4">Status</th></tr></thead><tbody id="mrows"></tbody></table></div>
+  </div>
+</section>
+
+<!-- RUNTIME -->
+<section class="cs" id="runtime">
+  <div class="wrap">
+    <span class="k" data-i18n="rt.k">Dynamic analysis</span>
+    <h2 data-i18n="rt.h">The first 30 seconds, in two environments</h2>
+    <p class="lead" data-i18n="rt.p">The ANY.RUN cloud sandbox (70 s, Windows 10 64-bit) and the local lab (Process Monitor and Process Explorer, about 7 minutes) recorded the same early behaviour. Every event is listed in the table; click a marker to jump to it.</p>
+    <div class="lanes">
+      <div class="lanesvg"><svg id="lsvg" viewBox="0 0 760 190" role="img" aria-labelledby="lsvgT"><title id="lsvgT">Runtime events in ANY.RUN and the local lab, 0 to 30 seconds</title></svg></div>
+      <div class="ldet" id="ldet"></div>
+      <p class="after" id="after"></p>
+    </div>
+  </div>
+</section>
+
+<!-- MITRE -->
+<section class="cs" id="mitre">
+  <div class="wrap">
+    <span class="k" data-i18n="mi.k">MITRE ATT&amp;CK</span>
+    <h2 data-i18n="mi.h">Techniques, with the level of evidence</h2>
+    <div class="mfilter" id="mifilter"></div>
+    <div class="tbl"><table><thead><tr><th data-i18n="mi.c1">Tactic</th><th data-i18n="mi.c2">Technique</th><th>ID</th><th data-i18n="mi.c3">Evidence</th><th data-i18n="mi.c4">Status</th></tr></thead><tbody id="mirows"></tbody></table></div>
+  </div>
+</section>
+
+<!-- IOCs -->
+<section class="cs" id="iocs">
+  <div class="wrap">
+    <span class="k" data-i18n="io.k">Indicators of compromise</span>
+    <h2 data-i18n="io.h">IOCs</h2>
+    <p class="lead" data-i18n="io.p">Network indicators are defanged. Items marked “possible” exist in the code or configuration but were not observed at runtime in this analysis. Historical indicators do not mean the infrastructure is still active.</p>
+    <div class="tbl"><table class="ioc"><thead><tr><th data-i18n="io.c1">Type</th><th data-i18n="io.c2">Value</th><th data-i18n="io.c3">Description</th><th></th></tr></thead><tbody id="iorows"></tbody></table></div>
+  </div>
+</section>
+
+<!-- CONCLUSION -->
+<section class="cs" id="conclusion">
+  <div class="wrap" style="display:grid;gap:24px">
+    <div>
+      <span class="k" data-i18n="co.k">Correlation</span>
+      <h2 data-i18n="co.h">Checked against an independent published analysis</h2>
+      <p class="lead" style="margin-bottom:0" data-i18n="co.p">The published solution (shadowshell.io) was static-only, using capa, Ghidra and Python to decode the configuration without running the sample. This analysis reached the same results with different tools and added runtime proof through dynamic analysis. Every core result was confirmed by at least three sources, and the four observable results named in the published solution (C2, mutex, keylogger file path, encryption) matched exactly.</p>
+    </div>
+    <div>
+      <span class="k" data-i18n="ls.k">Method notes</span>
+      <div class="two3" id="lessons"></div>
+    </div>
+    <div class="lim" id="lim"></div>
+    <div>
+      <span class="k" data-i18n="rc.k">Recommendations</span>
+      <div class="two3" id="recs"></div>
+    </div>
+    <div>
+      <span class="k" data-i18n="cc.k">Conclusion</span>
+      <div class="concl"><p data-i18n="cc.p1">The sample is a real Remcos 4.2.0 Pro build configured for malicious use: a dual-use tool whose settings (hidden execution, keylogger, password theft, UAC bypass) make it a full trojan.</p><p data-i18n="cc.p2">The key to the analysis was realising the configuration was encrypted in SETTINGS, tracing its decryption in IDA, and then seeing the same values appear at runtime. Moving from an initial indicator, to evidence in code, to a trace at runtime is what turns a list of alerts into an explanation of what the evidence supports and what remains unconfirmed.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- EVIDENCE -->
+<section class="cs" id="evidence">
+  <div class="wrap">
+    <span class="k" data-i18n="g.k">Evidence gallery</span>
+    <h2 data-i18n="g.h">Screenshots from the report</h2>
+    <p class="lead" data-i18n="g.p">44 of the report’s 85 figures, with the original numbered colour markers. Red = malicious behaviour or capability, orange = supporting indicator, blue = identification, green = confirmed match or benign, purple = mechanism. The machine name in lab screenshots is blurred. Click to zoom; arrow keys move between figures.</p>
+    <div class="gallery" id="gallery"></div>
+    <div class="report" style="margin-top:26px"><p data-i18n="r.p">Full report (PDF, 71 pages): a reviewed copy will be added after approval.</p><span class="btn sm" aria-disabled="true" style="opacity:.5" data-i18n="r.b">Report pending</span></div>
+  </div>
+</section>
+
+<section class="cs" style="border-bottom:0">
+  <div class="wrap nextcase"><a class="btn" href="../../index.html#malware" data-i18n="nx.back">← Malware lab</a></div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Fatmah Alhusieen</span><em data-i18n="foot.q">Turning curiosity into investigation, and investigation into stronger security.</em></div></footer>
+
+<script>
+window.I18N={ar:{
+ 'nav.back':'مختبر البرمجيات الخبيثة','crumb':'البورتفوليو / مختبر البرمجيات الخبيثة',
+ 'h1':'Remcos RAT: أداة «شرعية» تتحوّل إلى حصان طروادة',
+ 'hook':'تحليل ستاتيكي وديناميكي كامل لعينة Remcos 4.2.0 Pro، يبدأ من التحقق من هوية الملف وينتهي برصد أثره الفعلي على الجهاز. كل نتيجة مرتبطة بدليل مصوّر، وكل قدرة موسومة إما بأنها رُصدت أثناء التشغيل أو موجودة في الكود فقط.',
+ 'safety':'<b>ملاحظة أمان.</b> العينة عامة من MalwareBazaar، وحُللت داخل جهاز افتراضي معزول. لا تُشارك أي عينة تنفيذية في هذه الصفحة، ومؤشرات الشبكة مكتوبة بصيغة معطّلة.',
+ 'st.vt':'محركًا كشفها في VirusTotal','st.ver':'إصدار العينة (حسب التحليل المنشور)','st.rc4':'تشفير الإعدادات','st.ph':'مراحل تحليل',
+ 'ln.1':'نظرة عامة','ln.2':'المراحل الخمس','ln.3':'PE والإنتروبيا','ln.4':'إعدادات RC4','ln.5':'المرصود مقابل الكود','ln.6':'أثر التشغيل','ln.7':'MITRE','ln.8':'المؤشرات','ln.9':'الخاتمة','ln.10':'الأدلة',
+ 'b.k':'الملخص التنفيذي','b.h':'ما هذه العينة، وماذا تفعل',
+ 'b.p1':'Remcos أداة تحكم عن بُعد تجارية تُباع على أنها شرعية، لكنها تُستغل على نطاق واسع كحصان طروادة للوصول عن بُعد. الفرق بين الاستخدام الشرعي والخبيث هو إذن صاحب الجهاز وطبيعة الوظائف المفعّلة، لذلك يجمع هذا التحليل الأدلة على التجسس والتحكم بدل الاعتماد على اسم المنتج.',
+ 'b.p2':'أثبت التحليل الستاتيكي والديناميكي أن العينة تخفي إعداداتها داخل مورد مشفّر اسمه SETTINGS وتفك تشفيره بخوارزمية RC4 عند بدء التشغيل، وتسجل ضغطات لوحة المفاتيح على مستوى النظام وتحفظها مشفرة في logs.dat، وتمنع تشغيل أكثر من نسخة عبر Mutex اسمه Rmc-JQX1JF، وتحاول الاتصال بسيرفر المهاجم عبر TLS وتعيد المحاولة كل نحو 5 ثوانٍ. أما تخطي UAC والثبات عبر مفتاح Run وسرقة بيانات المتصفحات وتصوير الشاشة وسرقة الحافظة فموجودة في الكود ولم تُفعّل خلال المراقبة.',
+ 'b.p3':'<b>مستوى الخطورة: مرتفع.</b> تمنح العينة المهاجم تحكمًا كاملًا بالجهاز وقدرة على سرقة كلمات المرور والبيانات الحساسة.',
+ 's.k':'النسخة المختصرة في 60 ثانية','sp.k':'معلومات العينة','lab.h':'إعداد المختبر','m.h':'المنهجية',
+ 'm.p':'التحليل الستاتيكي يفحص الملف دون تشغيله، والديناميكي يشغّله في بيئة معزولة ويراقب ما يفعله فعلًا. وجود دالة في الكود يعني قدرة، أما حدث كتابة ناجح بمساره وتوقيته فهو دليل. يفصل هذا التقرير بين المستويين.',
+ 'm.ref':'اختيرت العينة لأن لها تحليلًا ستاتيكيًا منشورًا (shadowshell.io) فكّ إعداداتها، مما أتاح مقارنة مستقلة.',
+ 'j.k':'مسار التحليل','j.h':'خمس مراحل، كل مرحلة تجيب عن سؤال','j.p':'الفرز الأولي ← الستاتيك الأساسي ← الستاتيك المتقدم ← الديناميك الأساسي ← الديناميك المتقدم. كل مرحلة تسلّم ما وجدته إلى التالية.',
+ 'pe.k':'بنية PE','pe.h':'الأقسام والموارد والإنتروبيا','pe.p':'الإنتروبيا تقيس عشوائية البايتات من 0 إلى 8. إنتروبيا الأقسام بدت طبيعية، بينما كشفت إنتروبيا الموارد المورد المشفر SETTINGS. اختر أي صف لعرض صوره.',
+ 'cf.k':'الستاتيك المتقدم · IDA','cf.h':'كيف تُفك تشفير الإعدادات','cf.p':'البدء من الدالة المستوردة FindResourceA وتتبع المراجع المتقاطعة (Xrefs) قاد إلى الكود الذي يحمّل SETTINGS ويفك تشفيره بـ RC4، ويُستدعى في أول أسطر WinMain.',
+ 'cf.cap':'SETTINGS (RT_RCDATA، 1,273 بايت، إنتروبيا 7.847) كما تقرأه decrypt_config: أول بايت طول المفتاح، والمفتاح يبدأ من البايت الثاني، وحجم الجزء المشفر يُحسب بالمعادلة: الحجم الكلي − 1 − طول المفتاح.',
+ 'mx.k':'القدرة مقابل السلوك','mx.h':'ما رُصد فعلًا، وما يوجد في الكود فقط','mx.p':'كل ما يُنفّذ في الثواني الأولى رُصد في كل البيئات. أما التثبيت والثبات وتخطي UAC فثبتت في الكود فقط ولم تُنفّذ خلال المراقبة (ANY.RUN لمدة 70 ثانية، والمختبر المحلي نحو 7 دقائق).',
+ 'mx.c1':'القدرة','mx.c2':'الدليل الستاتيكي','mx.c3':'الدليل أثناء التشغيل','mx.c4':'الحالة',
+ 'rt.k':'التحليل الديناميكي','rt.h':'أول 30 ثانية في بيئتين','rt.p':'سجّل صندوق الرمل السحابي ANY.RUN (‏70 ثانية، Windows 10 64-bit) والمختبر المحلي (Process Monitor وProcess Explorer، نحو 7 دقائق) السلوك المبكر نفسه. كل الأحداث مذكورة في الجدول، واضغط على أي علامة للانتقال إليها.',
+ 'mi.k':'MITRE ATT&amp;CK','mi.h':'التقنيات مع مستوى الدليل','mi.c1':'التكتيك','mi.c2':'التقنية','mi.c3':'الدليل','mi.c4':'الحالة',
+ 'io.k':'مؤشرات الاختراق','io.h':'المؤشرات','io.p':'مؤشرات الشبكة مكتوبة بصيغة معطّلة. المؤشرات الموسومة "محتمل" موجودة في الكود أو الإعدادات لكنها لم تُرصد أثناء التشغيل في هذا التحليل. المؤشرات التاريخية لا تعني أن البنية ما زالت نشطة.',
+ 'io.c1':'النوع','io.c2':'القيمة','io.c3':'الوصف',
+ 'co.k':'ربط النتائج','co.h':'مقارنة مع تحليل منشور مستقل','co.p':'الحل المنشور (shadowshell.io) تحليل ستاتيكي فقط باستخدام capa وGhidra وPython، فكّ إعدادات العينة دون تشغيلها. وصل هذا التحليل إلى النتائج نفسها بأدوات مختلفة، وأضاف إثبات السلوك الفعلي بالتحليل الديناميكي. كل نتيجة جوهرية ثبتت من ثلاثة مصادر على الأقل، والنتائج الأربع القابلة للرصد في الحل المنشور (سيرفر المهاجم والـ Mutex ومسار ملف الـ Keylogger وآلية التشفير) تطابقت حرفيًا.',
+ 'ls.k':'ملاحظات منهجية','rc.k':'التوصيات','cc.k':'الخلاصة',
+ 'cc.p1':'العينة نسخة حقيقية من Remcos 4.2.0 Pro ضُبطت لأغراض خبيثة: أداة مزدوجة الاستخدام تجعلها إعداداتها (التشغيل المخفي والـ Keylogger وسرقة كلمات المرور وتخطي UAC) حصان طروادة كاملًا.',
+ 'cc.p2':'المفتاح الأهم في التحليل كان إدراك أن الإعدادات مشفرة في SETTINGS، وتتبع فكّها في IDA، ثم رؤية القيم نفسها تظهر وقت التشغيل. الانتقال من مؤشر أولي إلى دليل في الكود ثم إلى أثر أثناء التشغيل هو ما يحوّل التقرير من قائمة تنبيهات إلى تفسير لما تدعمه الأدلة وما بقي غير مؤكد.',
+ 'g.k':'معرض الأدلة','g.h':'لقطات من التقرير','g.p':'44 شكلًا من أصل 85 في التقرير، مع المربعات الملونة المرقمة الأصلية. أحمر = سلوك أو قدرة خبيثة، برتقالي = مؤشر داعم، أزرق = معلومات تعريفية، أخضر = تطابق مؤكد أو أمر طبيعي، بنفسجي = شرح آلية. تم تمويه اسم الجهاز في لقطات المختبر. اضغط للتكبير، واستخدم الأسهم للتنقل.',
+ 'r.p':'التقرير الكامل (PDF، 71 صفحة): تُضاف نسخة مراجَعة بعد الموافقة.','r.b':'التقرير قيد الموافقة','nx.back':'→ مختبر البرمجيات الخبيثة','foot.q':'من الفضول إلى التحقيق، ومن التحقيق إلى أمن أقوى.'
+}};
+const X=(en,ar)=>({en,ar});
+const F=(n,en,ar)=>['F'+n,{src:'img/fig'+String(n).padStart(2,'0')+'.webp',cap:X('Fig. '+n+' · '+en,'الشكل '+n+' · '+ar)}];
+window.CASE={evidence:Object.fromEntries([
+ F(1,'MalwareBazaar entry: RemcosRAT, 16 vendor detections, hashes matching the published solution.','صفحة العينة في MalwareBazaar: RemcosRAT، و16 جهة كشف، وهاشات مطابقة للحل المنشور.'),
+ F(5,'SHA256, SHA1 and MD5 computed locally with PowerShell Get-FileHash: all match.','حساب SHA256 وSHA1 وMD5 محليًا بـ Get-FileHash: جميعها مطابقة.'),
+ F(6,'VirusTotal: 62/72, top label trojan.remcos/rescoms, evasion tags long-sleeps and detect-debug-environment.','VirusTotal: ‏62/72، والتصنيف الأشهر trojan.remcos/rescoms، ووسوم التهرب long-sleeps وdetect-debug-environment.'),
+ F(9,'Sections and imported libraries: normal .text entropy; network, screen-capture, audio, registry and keyboard libraries.','الأقسام والمكتبات: إنتروبيا الكود طبيعية، ومكتبات الشبكة وتصوير الشاشة والصوت والريجستري ولوحة المفاتيح.'),
+ F(10,'Resources: RT_RCDATA at entropy 7.85 (encrypted) against icons around 3.3.','الموارد: RT_RCDATA بإنتروبيا 7.85 (مشفر) مقابل نحو 3.3 للأيقونات.'),
+ F(12,'VirusTotal network activity (2023): C2 domain, geoplugin, and the C2 address decoded in memory.','النشاط الشبكي في VirusTotal ‏(2023): نطاق المهاجم وgeoplugin وعنوان المهاجم مفكوكًا في الذاكرة.'),
+ F(13,'VirusTotal ATT&CK matrix: persistence, privilege escalation, credential access, collection, C2.','مصفوفة ATT&CK في VirusTotal: الثبات ورفع الصلاحيات وسرقة بيانات الاعتماد والجمع والقيادة والتحكم.'),
+ F(14,'PEStudio overview: MZ signature, file entropy 6.59, compiler, matching compile and debugger time, entry point.','PEStudio: توقيع MZ، وإنتروبيا الملف 6.59، والمترجم، وتطابق وقت الترجمة والـ Debugger، ونقطة البداية.'),
+ F(15,'PEStudio indicators: 1,273-byte embedded data in .rsrc, network libraries, empty checksum, hook functions, plain geoplugin URL.','مؤشرات PEStudio: بيانات مدمجة 1,273 بايت في ‎.rsrc، ومكتبات الشبكة، وChecksum فارغ، ودوال الخطافات، ورابط geoplugin بنص واضح.'),
+ F(19,'SETTINGS resource: entropy 7.847, 1,273 bytes, first byte 0x76 = RC4 key length.','المورد SETTINGS: إنتروبيا 7.847، و1,273 بايت، وأول بايت 0x76 = طول مفتاح RC4.'),
+ F(21,'Strings: Process Hollowing APIs loaded dynamically, memory protection, user idle time.','النصوص: دوال Process Hollowing المخفية، وتغيير حماية الذاكرة، ومعرفة خمول المستخدم.'),
+ F(22,'Strings: CryptUnprotectData for saved browser passwords (T1555), clipboard functions.','النصوص: CryptUnprotectData لفك كلمات مرور المتصفحات (T1555)، ودوال الحافظة.'),
+ F(23,'PEview .text header: Virtual Size 0x547BB vs Raw Size 0x54800; CODE | EXECUTE | READ, no WRITE.','ترويسة ‎.text في PEview: الحجم الافتراضي 0x547BB مقابل 0x54800 على القرص، وصلاحيات كود وتنفيذ وقراءة دون كتابة.'),
+ F(26,'Detect It Easy entropy chart: the “packed” estimate is a false positive; .text at 6.62 is normal.','مخطط الإنتروبيا في DIE: تقدير "packed" نتيجة إيجابية كاذبة، وإنتروبيا ‎.text ‏6.62 طبيعية.'),
+ F(27,'Per-section entropy in DIE: seven sections, with .text and .reloc wrongly flagged as packed.','إنتروبيا الأقسام في DIE: سبعة أقسام، مع وسم ‎.text و‎.reloc خطأً بأنها مضغوطة.'),
+ F(29,'Keylogger strings: offline keylogger (writes to a file) and online keylogger (sends immediately).','نصوص الـ Keylogger: غير مباشر يحفظ في ملف، ومباشر يرسل فورًا.'),
+ F(30,'Command that disables UAC via EnableLUA.','أمر تعطيل UAC عبر EnableLUA.'),
+ F(31,'Chrome Login Data path, and cookie clearing to force a fresh login.','مسار Login Data في Chrome، وحذف الكوكيز لإجبار إعادة تسجيل الدخول.'),
+ F(34,'IDA after auto-analysis: WinMain, configuration decryption called first, 2,500 functions.','IDA بعد التحليل التلقائي: WinMain، واستدعاء فك الإعدادات أولًا، و2,500 دالة.'),
+ F(35,'IDA strings: TLS context and certificate strings, and the UAC-bypass registry key.','نصوص IDA: نصوص TLS للاتصال المشفر، ومفتاح تخطي UAC.'),
+ F(38,'load_settings_resource: type 10 (RT_RCDATA), name “SETTINGS”, FindResource → LoadResource → SizeofResource.','load_settings_resource: النوع 10 (RT_RCDATA)، والاسم "SETTINGS"، ثم البحث والتحميل والحجم.'),
+ F(40,'decrypt_config (1): first byte read as key length; key copied from the second byte.','decrypt_config ‏(1): قراءة أول بايت كطول للمفتاح، ونسخ المفتاح بدءًا من البايت الثاني.'),
+ F(41,'decrypt_config (2): RC4 set-up and decryption calls, local S-box, encrypted copy deleted.','decrypt_config ‏(2): تجهيز RC4 وفك التشفير، ومصفوفة S-box محلية، وحذف النسخة المشفرة.'),
+ F(43,'rc4_ksa loop: S[i] = i until 0x100 (256), the RC4 key-scheduling fingerprint.','حلقة rc4_ksa: ‏S[i] = i حتى 0x100 ‏(256)، بصمة مرحلة KSA في RC4.'),
+ F(45,'Mutex creation: name taken from the decrypted settings; 183 = ERROR_ALREADY_EXISTS → exit.','إنشاء الـ Mutex: الاسم من الإعدادات المفكوكة، و183 = ERROR_ALREADY_EXISTS ← خروج.'),
+ F(47,'Keyboard hook: idHook 0Dh = WH_KEYBOARD_LL, dwThreadId 0 = all programs, message loop.','الخطاف: ‏0Dh = WH_KEYBOARD_LL، و0 = كل البرامج، مع حلقة الرسائل.'),
+ F(55,'Full UAC bypass: save original value (origmsc), write malware path to mscfile, launch eventvwr.exe hidden.','تخطي UAC كاملًا: حفظ القيمة الأصلية، وكتابة مسار البرمجية في mscfile، وتشغيل eventvwr.exe مخفيًا.'),
+ F(59,'Persistence code: REG_SZ value written to HKCU\\…\\CurrentVersion\\Run.','كود الثبات: كتابة قيمة REG_SZ في مفتاح Run على HKCU.'),
+ F(62,'ANY.RUN overview: malicious activity, Remcos identified automatically, PID 3516, 13 network threats.','نظرة ANY.RUN العامة: نشاط خبيث، وتعرّف تلقائي على Remcos، والعملية 3516، و13 تهديدًا شبكيًا.'),
+ F(64,'Suricata: DYNAMIC_DNS queries to *.gotdns.ch, issued by the Windows DNS service on the sample’s behalf.','Suricata: استعلامات DYNAMIC_DNS إلى ‎*.gotdns.ch، تطلبها خدمة DNS نيابة عن العينة.'),
+ F(65,'Repeated DNS queries for the C2 domain: “IP addresses not found”.','استعلامات DNS المتكررة لنطاق المهاجم: "IP addresses not found".'),
+ F(67,'Process 3516: score 100/100, password-stealing and mutex detections, medium integrity, screenshot capability.','العملية 3516: تقييم 100/100، وكشف سرقة كلمات المرور والـ Mutex، وصلاحية مستخدم عادي، وقدرة تصوير الشاشة.'),
+ F(68,'logs.dat created 5 seconds after start.','إنشاء logs.dat بعد 5 ثوانٍ من التشغيل.'),
+ F(69,'Registry key HKCU\\SOFTWARE\\Rmc-JQX1JF with exepath (encrypted path) and licence.','مفتاح HKCU\\SOFTWARE\\Rmc-JQX1JF وقيمتا exepath (مسار مشفر) وlicence.'),
+ F(70,'Mutex Rmc-JQX1JF created; HookSwitchHookEnabledEvent opened (keyboard hooks).','إنشاء الـ Mutex ‏Rmc-JQX1JF، وفتح HookSwitchHookEnabledEvent المرتبط بخطافات لوحة المفاتيح.'),
+ F(71,'ANY.RUN ATT&CK: Native API, credential stealing, user execution, discovery.','ATT&CK في ANY.RUN: ‏Native API وسرقة كلمات المرور وتشغيل المستخدم للملف والاستكشاف.'),
+ F(76,'Process Explorer handles: Mutant Rmc-JQX1JF, gdiplus loaded, network keys.','مقابض Process Explorer: ‏Mutant ‏Rmc-JQX1JF، ومكتبة gdiplus، ومفاتيح الشبكة.'),
+ F(77,'Process properties: parent explorer.exe, no version, autostart n/a, DEP/ASLR/CFG/stack protection disabled.','خصائص العملية: الأب explorer.exe، بلا إصدار، ولا تشغيل تلقائي، والحمايات DEP وASLR وCFG معطلة.'),
+ F(79,'Memory strings: Rmc-JQX1JF decrypted in memory, Remcos and SETTINGS, “ows 10 Home”.','النصوص في الذاكرة: ‏Rmc-JQX1JF مفكوك، وRemcos وSETTINGS، و"ows 10 Home".'),
+ F(81,'Procmon: logs.dat created at +5 s, then written every ~10 s.','Procmon: إنشاء logs.dat بعد 5 ثوانٍ، ثم الكتابة فيه كل نحو 10 ثوانٍ.'),
+ F(82,'logs.dat is unreadable; the typed test string “test password 123” is not found.','محتوى logs.dat غير مقروء، والنص التجريبي "test password 123" غير موجود.'),
+ F(83,'The only two registry writes: exepath and licence, in the first 0.1 s.','الكتابتان الوحيدتان في الريجستري: exepath وlicence خلال أول 0.1 ثانية.'),
+ F(84,'Procmon filter on ProgramData: no events, so no installation copy.','فلتر ProgramData في Procmon: لا أحداث، أي لا نسخ للتثبيت.'),
+ F(85,'Process tree: no child process; company and description empty.','شجرة العمليات: لا عمليات فرعية، وخانتا الشركة والوصف فارغتان.')
+])};
+</script>
+<script src="../../assets/js/case.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),L=CL,esc=cesc;
+function X(en,ar){return{en,ar}}
+const ar=()=>window.LANG==='ar';
+const ST={obs:[X('Observed','مرصود'),'c-obs'],code:[X('Code only','في الكود فقط'),'c-code'],try:[X('Attempted','محاولة مرصودة'),'c-try'],vt:[X('VirusTotal','VirusTotal'),'c-tool'],any:[X('ANY.RUN rule','قاعدة ANY.RUN'),'c-tool'],no:[X('Not observed','لم يُرصد'),'c-no']};
+const chip=k=>'<span class="chip2 '+ST[k][1]+'">'+esc(L(ST[k][0]))+'</span>';
+const ev=ids=>ids.map(id=>'<button type="button" class="copy" data-ev="'+id+'">'+id.replace('F','Fig ')+'</button>').join(' ');
+
+/* overview */
+function renderTop(){
+ $('#sixty').innerHTML=[X('Verified the file against MalwareBazaar: all three hashes match.','تحققت من الملف مقابل MalwareBazaar: الهاشات الثلاثة مطابقة.'),X('Static clues: unpacked C++, spying and control imports, and one resource with entropy 7.85 while the C2 and mutex are missing from strings.','قرائن ستاتيكية: كود ++C غير مضغوط، ودوال تجسس وتحكم، ومورد واحد بإنتروبيا 7.85 بينما عنوان المهاجم والـ Mutex غائبان عن النصوص.'),X('In IDA, followed FindResourceA to decrypt_config: first byte = key length, then RC4 (the 256-entry KSA loop).','في IDA تتبعت FindResourceA إلى decrypt_config: أول بايت = طول المفتاح، ثم RC4 (حلقة KSA بـ 256 عنصرًا).'),X('At runtime, the decrypted mutex appeared in memory, logs.dat was written encrypted every ~10 s, and DNS beaconing failed every ~5 s.','أثناء التشغيل ظهر الـ Mutex مفكوكًا في الذاكرة، وكُتب logs.dat مشفرًا كل نحو 10 ثوانٍ، وفشلت محاولات DNS كل نحو 5 ثوانٍ.'),X('Persistence and UAC bypass are real code paths but were not triggered: capability is not the same as behaviour.','الثبات وتخطي UAC مسارات حقيقية في الكود لكنها لم تُفعّل: القدرة ليست هي السلوك.')].map(x=>'<li>'+esc(L(x))+'</li>').join('');
+ const P=[['Family','Remcos RAT (aka Rescoms, RATX)'],['Version','Remcos 4.2.0 Pro (per published analysis)'],['SHA1','15b7a27f00cde9d7a5044ced7578a574fde0bc7b'],['MD5','23fd189553e4730f972c2f5110820080'],['Imphash','c9b0c44044380df67a7de0c7865c0e2a'],['Original name','prem.bin'],['Size','482,304 bytes (471 KB)'],['Type','PE32 executable (GUI) Intel 80386'],['Compiler','Microsoft Visual C++ (Visual Studio 2015)'],['Compile time','2022-12-20 21:35:57 UTC'],['First seen','2023-01-24 (MalwareBazaar, VirusTotal)'],['Detections','62/72 VirusTotal · 16 MalwareBazaar'],['Signature','Unsigned'],['C2','gdyhjjdhbvxgsfe.gotdns[.]ch:2718 (TLS)'],['Mutex','Rmc-JQX1JF']];
+ const PA={"Family": "العائلة", "Version": "الإصدار", "Original name": "الاسم الأصلي", "Size": "الحجم", "Type": "النوع", "Compiler": "المترجم", "Compile time": "وقت الترجمة", "First seen": "أول ظهور", "Detections": "الكشف", "Signature": "التوقيع", "C2": "سيرفر المهاجم"};$('#profile').innerHTML=P.map(([k,v])=>'<div><dt>'+esc(ar()&&PA[k]?PA[k]:k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
+ $('#labList').innerHTML=[X('Windows 10 (Build 19045) virtual machine with analysis tools and Sysmon.','جهاز افتراضي Windows 10 (Build 19045) مثبّت عليه أدوات التحليل وSysmon.'),X('Windows Defender real-time and tamper protection disabled, with a Downloads exclusion, because it deleted the sample on extraction.','تعطيل الحماية اللحظية وحماية العبث في Windows Defender مع استثناء مجلد Downloads، لأنها كانت تحذف العينة فور فكها.'),X('Network adapter disconnected before extraction; verified with ping 8.8.8.8 (General failure, 100% loss).','فصل كرت الشبكة قبل فك الضغط، والتحقق بـ ping 8.8.8.8 (General failure وفقدان 100%).'),X('Snapshot “beforemymalware” taken after isolation and before extraction, restored afterwards.','نقطة استرجاع "beforemymalware" بعد العزل وقبل فك العينة، ويُرجع إليها بعد التحليل.'),X('VirusTotal and ANY.RUN were used before disconnecting the network; neither requires running the sample locally.','استُخدم VirusTotal وANY.RUN قبل فصل الشبكة، ولا يتطلبان تشغيل العينة محليًا.')].map(x=>'<li>'+esc(L(x))+'</li>').join('');
+}
+
+/* journey */
+const PH=[
+ {n:X('Initial triage','الفرز الأولي'),tools:'MalwareBazaar · PowerShell',q:X('Is the file in the lab exactly the published sample?','هل الملف الذي بين أيدينا هو العينة المنشورة نفسها؟'),
+  f:[X('Downloaded from MalwareBazaar (abuse.ch): classified RemcosRAT, 16 vendor detections, 6 YARA rules.','حُملت من MalwareBazaar: مصنفة RemcosRAT، و16 جهة كشف، و6 قواعد YARA.'),X('The 261 KB archive extracted to a 471 KB executable, exactly 482,304 bytes as listed.','الأرشيف 261 KB أنتج ملفًا تنفيذيًا 471 KB، أي 482,304 بايت بالضبط كما في الصفحة.'),X('SHA256, SHA1 and MD5 computed with Get-FileHash matched letter for letter.','تطابقت SHA256 وSHA1 وMD5 المحسوبة بـ Get-FileHash حرفيًا.')],
+  a:X('Yes: the sample is intact and identical to the original, so results can be compared with the published reference.','نعم: العينة سليمة ومطابقة للأصل، ويمكن مقارنة النتائج بالمرجع المنشور.'),ev:['F1','F5']},
+ {n:X('Basic static','الستاتيك الأساسي'),tools:'VirusTotal · PEStudio · PEview · Strings · DIE',q:X('What does the file reveal about itself without running?','ماذا يكشف الملف عن نفسه دون تشغيله؟'),
+  f:[X('62/72 on VirusTotal; tags long-sleeps (sandbox evasion) and detect-debug-environment (anti-debug).','‏62/72 في VirusTotal، ووسوم long-sleeps للتهرب من صناديق الرمل وdetect-debug-environment.'),X('Not packed: .text entropy 6.62, Virtual Size ≈ Raw Size, no packer in DIE. DIE’s “packed (82%)” estimate is a false positive.','غير مضغوط: إنتروبيا ‎.text ‏6.62، والحجمان متقاربان، ولا Packer في DIE. تقدير DIE "packed (82%)" نتيجة إيجابية كاذبة.'),X('291 imports, 93 suspicious: keyboard hooks, registry, TCP, downloads, injection set (CreateProcess + VirtualAlloc + WriteProcessMemory + SetThreadContext), clipboard, privileges.','291 دالة مستوردة منها 93 مشبوهة: خطافات لوحة المفاتيح والريجستري وTCP والتحميل ومجموعة الحقن والحافظة والصلاحيات.'),X('One resource, SETTINGS (RT_RCDATA, 1,273 bytes), at entropy 7.847, while the C2, mutex and logs.dat are absent from 10,828 strings.','مورد واحد SETTINGS بحجم 1,273 بايت وإنتروبيا 7.847، بينما عنوان المهاجم والـ Mutex وlogs.dat غائبة عن 10,828 نصًا.'),X('Revealing strings: “Remcos Agent initialized”, online/offline keylogger, eventvwr.exe + mscfile, EnableLUA 0, Chrome Login Data, Run keys.','نصوص كاشفة: "Remcos Agent initialized" والـ Keylogger وeventvwr.exe وmscfile وEnableLUA وLogin Data ومفاتيح Run.')],
+  a:X('Five hypotheses for the next phase: encrypted settings in SETTINGS, a keylogger, UAC bypass via eventvwr.exe, persistence via the Run key, and a single-instance mutex.','خمس فرضيات للمرحلة التالية: إعدادات مشفرة في SETTINGS، وKeylogger، وتخطي UAC عبر eventvwr.exe، وثبات عبر مفتاح Run، وMutex يمنع تكرار التشغيل.'),ev:['F6','F10','F15','F19','F23','F26','F29','F31']},
+ {n:X('Advanced static','الستاتيك المتقدم'),tools:'IDA Free',q:X('Does the code confirm the five hypotheses?','هل يؤكد الكود الفرضيات الخمس؟'),
+  f:[X('Guided analysis: start from a known string or import, follow Xrefs, read the function in context, rename it.','تحليل موجّه: البدء من نص أو دالة معروفة، وتتبع المراجع المتقاطعة، وقراءة الدالة في سياقها، ثم تسميتها.'),X('SETTINGS is loaded and RC4-decrypted in the first lines of WinMain.','يُحمَّل SETTINGS ويُفك بـ RC4 في أول أسطر WinMain.'),X('The mutex name is read from decrypted settings, explaining why Rmc-JQX1JF is not in static strings.','اسم الـ Mutex يُقرأ من الإعدادات المفكوكة، وهذا يفسر غياب Rmc-JQX1JF عن النصوص الثابتة.'),X('SetWindowsHookExA with 0Dh (WH_KEYBOARD_LL) and thread 0: a low-level hook for every program.','SetWindowsHookExA بقيمة 0Dh (WH_KEYBOARD_LL) والقيمة 0: خطاف منخفض المستوى لكل البرامج.'),X('The full eventvwr.exe UAC bypass, and a conditional write to HKCU\\…\\Run.','تقنية تخطي UAC عبر eventvwr.exe كاملة، وكتابة مشروطة في مفتاح Run.')],
+  a:X('Four hypotheses confirmed in code (RC4 config, keylogger, UAC bypass, mutex); Run-key persistence exists but is conditional.','تأكدت أربع فرضيات في الكود (إعدادات RC4 والـ Keylogger وتخطي UAC والـ Mutex)، والثبات عبر Run موجود لكنه مشروط.'),ev:['F34','F38','F43','F45','F47','F55','F59']},
+ {n:X('Basic dynamic','الديناميك الأساسي'),tools:'ANY.RUN',q:X('What does the sample do when run in isolation?','ماذا تفعل العينة عند تشغيلها في بيئة معزولة؟'),
+  f:[X('Verdict malicious 100/100, Remcos identified automatically; the sample spawned no child process.','حكم خبيث 100/100 وتعرّف تلقائي على Remcos، ولم تشغّل العينة أي عملية فرعية.'),X('13 Suricata alerts for DYNAMIC_DNS queries to *.gotdns.ch; queries repeat about every 5 seconds and return “IP addresses not found”.','13 تنبيهًا من Suricata لاستعلامات DYNAMIC_DNS إلى ‎*.gotdns.ch، تتكرر كل نحو 5 ثوانٍ وتعود بـ "IP addresses not found".'),X('logs.dat created at +5 s; mutex Rmc-JQX1JF at +30 ms; HKCU\\SOFTWARE\\Rmc-JQX1JF with exepath and licence.','إنشاء logs.dat بعد 5 ثوانٍ، والـ Mutex بعد 30 مللي ثانية، والمفتاح HKCU\\SOFTWARE\\Rmc-JQX1JF بقيمتي exepath وlicence.'),X('No connection to 37.139.129.71:2718 or geoplugin.net, because DNS failed.','لا اتصال بـ 37.139.129.71:2718 أو geoplugin.net لأن DNS فشل.')],
+  a:X('The early behaviour is visible; the C2 is offline, so no commands arrived and the ATT&CK view is smaller than VirusTotal’s.','السلوك المبكر ظاهر، وسيرفر المهاجم متوقف فلم تصل أوامر، ولذلك مصفوفة ATT&CK أصغر من مصفوفة VirusTotal.'),ev:['F62','F64','F65','F67','F68','F69','F70']},
+ {n:X('Advanced dynamic','الديناميك المتقدم'),tools:'Process Explorer · Process Monitor',q:X('What is the real effect on the machine, and what did not happen?','ما الأثر الفعلي على الجهاز، وما الذي لم يحدث؟'),
+  f:[X('Run at 7:36:24 PM as PID 2360; a known test string, “test password 123”, typed in Notepad (not a real password).','التشغيل الساعة 7:36:24 مساءً برقم 2360، وكتابة نص تجريبي "test password 123" في Notepad (ليس كلمة مرور حقيقية).'),X('Rmc-JQX1JF found in process memory although absent from the file on disk: direct evidence the settings were decrypted at runtime. “ows 10 Home” also appeared (OS name read, T1082).','ظهر Rmc-JQX1JF في ذاكرة العملية رغم غيابه عن الملف على القرص: دليل مباشر على فك الإعدادات وقت التشغيل. وظهر "ows 10 Home" أي قراءة اسم النظام.'),X('logs.dat: NAME NOT FOUND → CREATE SUCCESS → WRITE at +5 s, then open/read/write/close every ~10 s. Content unreadable; the test string not found.','logs.dat: ⁦NAME NOT FOUND → CREATE SUCCESS → WRITE⁩ بعد 5 ثوانٍ، ثم دورة كل نحو 10 ثوانٍ. المحتوى غير مقروء والنص التجريبي غير موجود.'),X('Only two registry writes in 7 minutes (exepath, licence, both at 7:36:24.119). No ProgramData activity, no Run-key write, no TCP connection.','كتابتان فقط في الريجستري خلال 7 دقائق (exepath وlicence عند 7:36:24.119)، ولا نشاط في ProgramData، ولا كتابة في Run، ولا اتصال TCP.'),X('Parent explorer.exe; no version or company; DEP, ASLR, CFG and stack protection disabled.','العملية الأم explorer.exe، بلا إصدار أو شركة، والحمايات DEP وASLR وCFG وStack Protection معطلة.')],
+  a:X('The keylogger really runs and writes encrypted data about every 10 s. Persistence and UAC bypass stayed capabilities in code.','الـ Keylogger يعمل فعليًا ويكتب بيانات مشفرة كل نحو 10 ثوانٍ، أما الثبات وتخطي UAC فبقيا قدرات في الكود.'),ev:['F76','F77','F79','F81','F82','F83','F84','F85']}
+];
+function renderPhases(){$('#phases').innerHTML=PH.map((p,i)=>'<a href="#ph'+(i+1)+'" class="phlink"><span>0'+(i+1)+'</span><b>'+esc(L(p.n))+'</b></a>').join('');
+ $('#phase').innerHTML=PH.map((p,i)=>'<article class="phase" id="ph'+(i+1)+'"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span class="k">'+(ar()?'المرحلة':'Phase')+' '+(i+1)+' · '+esc(L(p.n))+'</span><span class="mono muted ltr">'+esc(p.tools)+'</span></div><p class="q">'+esc(L(p.q))+'</p><ul class="flist">'+p.f.map(x=>'<li><span style="color:var(--tag)">▸</span><span>'+esc(L(x))+'</span></li>').join('')+'</ul><p class="ans"><b>'+(ar()?'الحصيلة: ':'Outcome: ')+'</b>'+esc(L(p.a))+'</p><div class="thumbs">'+p.ev.map(id=>evThumb(id)).join('')+'</div></article>').join('')}
+
+/* PE explorer: values from DIE section table and PEStudio resources */
+const SEC=[
+ {n:'.text',e:6.62,c:'var(--warn)',d:X('Code. Entropy 6.62 is normal for unpacked C++; DIE marked it “packed”, a false positive. Virtual Size 0x547BB (346,043) ≈ Raw Size 0x54800 (346,112): a 69-byte difference from file alignment. Permissions CODE | EXECUTE | READ, no WRITE.','الكود. إنتروبيا 6.62 طبيعية لكود ++C غير مضغوط، ووسمه DIE بأنه مضغوط خطأً. الحجم الافتراضي 0x547BB مقابل 0x54800 على القرص، بفرق 69 بايت بسبب المحاذاة. الصلاحيات كود وتنفيذ وقراءة دون كتابة.'),ev:['F23','F27']},
+ {n:'.rdata',e:5.85,c:'var(--tag)',d:X('Strings and constants. The key strings documented with the DIE string viewer are all in .rdata.','نصوص وثوابت. أهم النصوص الموثقة بعارض النصوص في DIE كلها في القسم ‎.rdata.'),ev:['F27','F29']},
+ {n:'.data',e:2.99,c:'var(--ok)',d:X('Variables.','متغيرات.'),ev:['F27']},
+ {n:'.tls',e:0.02,c:'var(--ok)',d:X('Almost empty.','شبه فارغ.'),ev:['F27']},
+ {n:'.gfids',e:2.41,c:'var(--ok)',d:X('Protection data.','بيانات حماية.'),ev:['F27']},
+ {n:'.rsrc',e:3.98,c:'var(--tag)',d:X('Icons + SETTINGS. Entropy is low (3.98) even though the encrypted SETTINGS is inside, because SETTINGS is only 1,273 bytes among about 19 KB of icons.','أيقونات + SETTINGS. الإنتروبيا منخفضة (3.98) رغم وجود SETTINGS المشفر داخله، لأن SETTINGS حجمه 1,273 بايت فقط وسط نحو 19 KB من الأيقونات.'),ev:['F27','F10']},
+ {n:'↳ RT_ICON ×4',e:3.3,c:'var(--ok)',sub:1,d:X('The four icons are at about 3.3: normal.','الأيقونات الأربع إنتروبيتها نحو 3.3: طبيعية.'),ev:['F10','F19']},
+ {n:'↳ SETTINGS',e:7.847,c:'var(--bad)',sub:1,d:X('RT_RCDATA named SETTINGS: 1,273 bytes at offset 0x71BCC, entropy 7.847, first bytes 76 43 BE 03 D4 FA… unreadable. The first byte 0x76 (118) turned out in IDA to be the RC4 key length. Measuring at resource level exposed what the section average hid.','مورد RT_RCDATA باسم SETTINGS: ‏1,273 بايت عند الإزاحة 0x71BCC، وإنتروبيا 7.847، وبايتات أولى غير مقروءة. أول بايت 0x76 ‏(118) اتضح في IDA أنه طول مفتاح RC4. القياس على مستوى المورد كشف ما أخفاه متوسط القسم.'),ev:['F19','F15','F10']},
+ {n:'.reloc',e:6.72,c:'var(--warn)',d:X('Relocation tables (wrong “packed” label).','جداول نقل (وسم packed خاطئ).'),ev:['F27']}
+];
+let sec=7;
+function renderPE(){$('#secs').innerHTML=SEC.map((s,i)=>'<div class="pesec'+(s.sub?' sub':'')+'"><button type="button" class="secb" aria-pressed="'+(i===sec)+'" data-i="'+i+'"><code>'+esc(s.n)+'</code><div class="bar"><i style="width:'+(s.e/8*100)+'%;background:'+s.c+'"></i><span class="mark" style="left:'+(7/8*100)+'%"></span></div><span class="num">'+(s.n.includes('SETTINGS')?s.e.toFixed(3):s.e.toFixed(2))+'</span></button><p class="sdesc">'+esc(L(s.d))+'</p></div>').join('');
+ $('#secs').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.i;renderPE()});
+ const s=SEC[sec];$('#sdet').innerHTML='<span class="k">'+(ar()?'الأدلة: ':'Evidence: ')+'<span class="ltr">'+esc(s.n.replace('↳ ',''))+'</span></span><div class="thumbs">'+s.ev.map(id=>evThumb(id)).join('')+'</div><p class="cap">'+(ar()?'اختر قسمًا أو موردًا لعرض صوره.':'Select a section or resource to show its screenshots.')+'</p>'}
+
+/* call chain: names and addresses from the report's renamed-functions table; asm lines and comments as quoted in the report */
+const C=[
+ {f:'WinMain',a:'0x40DB10',t:X('Main function, and where the main mutex is created. The configuration decryption is called in its first lines: the first thing Remcos does is decrypt its settings, because it does not know what to do without them.','الدالة الرئيسية، وفيها الـ Mutex. يُستدعى فك الإعدادات في أول أسطرها: أول ما يفعله Remcos هو فك إعداداته، لأنه لا يعرف ماذا يفعل بدونها.'),ev:['F34']},
+ {f:'load_settings_resource',a:'0x4199A9',t:X('The trace started from the import FindResourceA, which is called from one place only: sub_4199A9, renamed load_settings_resource.','بدأ التتبع من الدالة المستوردة FindResourceA، وهي تُستدعى من مكان واحد فقط: sub_4199A9، وسُمّيت load_settings_resource.'),asm:[['push 0Ah','type = 10 = RT_RCDATA','نوع المورد = 10 = RT_RCDATA'],['push offset aSettings','name = "SETTINGS"','اسم المورد = "SETTINGS"'],['push hModule','the file itself','الملف نفسه'],['call FindResourceA','find the resource','البحث عن المورد'],['call LoadResource','load it into memory','تحميله في الذاكرة'],['call LockResource','pointer to its data','مؤشر على بياناته'],['call SizeofResource','its size (1273 bytes)','حجمه (1273 بايت)']],ev:['F38']},
+ {f:'decrypt_config',a:'0x40E4A3',t:X('The only caller of load_settings_resource. It reveals the layout of SETTINGS: (1) reads the first byte, the RC4 key length (0x76 in PEStudio, a 118-byte key); (2) copies the key from the second byte; (3) computes the size of the encrypted part (total − 1 − key length) and copies it; (4) sets up RC4 with the key (sub_40632B), decrypts (sub_40644C), then deletes the encrypted copy from memory.','المستدعي الوحيد لـ load_settings_resource، وتكشف بنية SETTINGS: (1) تقرأ أول بايت، وهو طول مفتاح RC4 (‏0x76 في PEStudio، أي 118 بايت)؛ (2) تنسخ المفتاح بدءًا من البايت الثاني؛ (3) تحسب حجم الجزء المشفر (الحجم الكلي − 1 − طول المفتاح) وتنسخه؛ (4) تجهّز RC4 بالمفتاح (sub_40632B) ثم تفك التشفير (sub_40644C)، ثم تحذف النسخة المشفرة من الذاكرة.'),asm:[['movzx ebp, byte ptr [edi]','first byte = RC4 key length','أول بايت = طول مفتاح RC4']],ev:['F40','F41']},
+ {f:'rc4_init',a:'0x40632B',t:X('Initialises RC4 with the key. A wrapper that calls sub_406341.','تهيئة RC4 بالمفتاح. غلاف يستدعي sub_406341.'),ev:['F41']},
+ {f:'rc4_ksa',a:'0x406341',t:X('RC4 always starts with the KSA, which fills a 256-entry array with 0 to 255. The compiler optimised the loop with SSE to write 4 numbers per iteration; the meaning is S[i] = i up to 256, the RC4 fingerprint. A 256-entry array is a clue, not enough on its own: the conclusion rests on the function context, the rest of the analysis and the reference.','تبدأ RC4 دائمًا بمرحلة KSA التي تملأ مصفوفة من 256 خانة بالأرقام من 0 إلى 255. حسّن المترجم الحلقة بتعليمات SSE فصار يكتب 4 أرقام في كل دورة، والمعنى S[i] = i حتى 256، أي بصمة RC4. وجود مصفوفة من 256 عنصرًا قرينة وليس كافيًا وحده؛ الاستنتاج يعتمد على سياق الدوال وبقية التحليل والمرجع المقارن.'),asm:[['loc_40634B:'],['movd   xmm0, eax'],['pshufd xmm0, xmm0, 0'],['paddd  xmm0, xmmword_469F70','{i, i+1, i+2, i+3}','{i, i+1, i+2, i+3}'],['movups [edi+eax*4], xmm0','S[i] = i','S[i] = i'],['add    eax, 4'],['cmp    eax, 100h','until 256','حتى 256'],['jl     loc_40634B']],ev:['F43']},
+ {f:'rc4_crypt',a:'0x40644C',t:X('Decryption.','فك التشفير.'),ev:['F41']},
+ {f:'CreateMutexA',a:'WinMain',t:X('CreateMutexA is called from 3 places, the most important inside WinMain. The mutex name is not written in the code: it is read from a variable that comes from the decrypted settings, which explains why Rmc-JQX1JF is missing from static strings and appears only at runtime.','تُستدعى CreateMutexA من 3 أماكن، أهمها داخل WinMain. اسم الـ Mutex غير مكتوب في الكود، بل يُقرأ من متغير يأتي من الإعدادات المفكوكة، وهذا يفسر غياب Rmc-JQX1JF عن النصوص الثابتة وظهوره وقت التشغيل فقط.'),asm:[['mov ecx, offset unk_472238','variable from the decrypted settings','متغير من الإعدادات المفكوكة'],['call sub_401F8B','extract the string','استخراج النص'],['push eax','lpName = mutex name','lpName = اسم الـ Mutex'],['push 1','bInitialOwner','bInitialOwner'],['push 0','lpMutexAttributes','lpMutexAttributes'],['call CreateMutexA'],['call GetLastError'],['cmp eax, 0B7h','183 = ERROR_ALREADY_EXISTS','183 = ERROR_ALREADY_EXISTS'],['jz   loc_40E0B1','another instance running: exit','نسخة أخرى تعمل: خروج']],ev:['F45']},
+ {f:'install_keyboard_hook',a:'0x4094B1',t:X('SetWindowsHookExA is called from one place. 0Dh (13) means WH_KEYBOARD_LL: a low-level hook that captures every keystroke in every program. The function holds a tagMSG variable because this hook needs a message loop. The hook type shows the scope of the capability, not what was actually captured.','تُستدعى SetWindowsHookExA من مكان واحد. القيمة 0Dh ‏(13) تعني WH_KEYBOARD_LL: خطاف منخفض المستوى يلتقط كل ضغطة في كل البرامج. والدالة تحوي متغير tagMSG لأن هذا النوع يحتاج حلقة رسائل. نوع الخطاف يوضح نطاق القدرة، وليس محتوى ما التقطه البرنامج فعلًا.'),asm:[['push 0','dwThreadId = 0: every program on the system','dwThreadId = 0: كل البرامج في النظام'],['call GetModuleHandleA','hmod','hmod'],['push eax'],['push offset fn','function that receives every keystroke','الدالة التي تستقبل كل ضغطة'],['push 0Dh','idHook = 13 = WH_KEYBOARD_LL','idHook = 13 = WH_KEYBOARD_LL'],['call SetWindowsHookExA']],ev:['F47']},
+ {f:'reg_write_hkcu',a:'0x412694',t:X('Writes a value in HKCU. The string Software\\Classes\\mscfile\\shell\\open\\command is used in sub_4068FE, which calls this function: RegCreateKeyA on HKEY_CURRENT_USER (80000001h), then RegSetValueExA, then RegCloseKey.','كتابة قيمة في HKCU. النص Software\\Classes\\mscfile\\shell\\open\\command يُستخدم في sub_4068FE التي تستدعي هذه الدالة: RegCreateKeyA على HKEY_CURRENT_USER ‏(80000001h)، ثم RegSetValueExA، ثم RegCloseKey.'),ev:[]},
+ {f:'uac_bypass_eventvwr',a:'0x406804',t:X('The only function using eventvwr.exe, with the full technique in three steps: save the original mscfile value as origmsc; write the malware’s own path to HKCU\\Software\\Classes\\mscfile\\shell\\open\\command; run ShellExecuteW("open", "eventvwr.exe", nShowCmd = 0), where 0 means SW_HIDE. Event Viewer elevates to admin without a UAC prompt and reads that HKCU key, which any user can write (T1548.002). Present in code; not observed at runtime.','الدالة الوحيدة التي تستخدم eventvwr.exe، وفيها التقنية كاملة على ثلاث خطوات: حفظ قيمة mscfile الأصلية باسم origmsc؛ كتابة مسار البرمجية نفسها في HKCU\\Software\\Classes\\mscfile\\shell\\open\\command؛ تشغيل ShellExecuteW("open", "eventvwr.exe", nShowCmd = 0) والقيمة 0 تعني SW_HIDE. يرفع Event Viewer صلاحيته دون نافذة UAC ويقرأ مفتاح HKCU القابل للكتابة من المستخدم العادي (T1548.002). موجودة في الكود ولم تُرصد أثناء التشغيل.'),ev:['F55']},
+ {f:'install_persistence',a:'0x40BD53',t:X('The Run-key string is used in 4 places, twice in this function. The code writes the malware path to HKCU\\…\\CurrentVersion\\Run, but this part depends on an internal setting, with an alternative path that skips it (T1547.001). Absence of the trace during monitoring does not rule out the capability.','نص مفتاح Run يُستخدم في 4 أماكن، منها مرتان في هذه الدالة. الكود يكتب مسار البرمجية في HKCU\\…\\CurrentVersion\\Run، لكن هذا الجزء مشروط بإعداد داخلي، إذ يوجد مسار بديل يتجاوزه (T1547.001). غياب الأثر خلال فترة الرصد لا ينفي وجود القدرة.'),asm:[['push 1','dwType = REG_SZ','dwType = REG_SZ'],['...','prepare the file path','تجهيز مسار الملف'],['push [lpValueName]','value name from the settings','اسم القيمة من الإعدادات'],['mov edx, offset aSoftwareMicros_1','"...\\CurrentVersion\\Run\\"','"...\\CurrentVersion\\Run\\"'],['mov ecx, 80000001h','HKEY_CURRENT_USER','HKEY_CURRENT_USER'],['call sub_412739','registry write','الكتابة في الريجستري']],ev:['F59']}
+];
+function asmHTML(rows){const w=Math.max(...rows.map(r=>r[0].length))+3;return rows.map(r=>esc(r[0].padEnd(r[1]?w:0))+(r[1]?'<span class="c">; '+esc(ar()?r[2]:r[1])+'</span>':'')).join('\n')}
+function renderCalls(){$('#calls').innerHTML=C.map((c,i)=>'<li><a href="#fn-'+c.f+'">'+esc(c.f)+'<span>'+esc(c.a)+'</span></a></li>').join('');
+ $('#cdet').innerHTML=C.map(c=>'<article class="fncard" id="fn-'+c.f+'"><span class="k ltr" style="text-align:start;text-transform:none">'+esc(c.f)+' · '+esc(c.a)+'</span><p style="color:var(--soft)">'+esc(L(c.t))+'</p>'+(c.asm?'<div class="asm">'+asmHTML(c.asm)+'</div>':'')+(c.ev.length?'<div class="thumbs">'+c.ev.map(id=>evThumb(id)).join('')+'</div>':'')+'</article>').join('')}
+
+/* capability vs behaviour */
+const M=[
+ [X('Configuration encrypted with RC4 in SETTINGS','إعدادات مشفرة بـ RC4 في SETTINGS'),X('Resource entropy 7.85; IDA: FindResourceA + 0x100 KSA loop','إنتروبيا المورد 7.85، وفي IDA: ‏FindResourceA وحلقة 0x100'),X('Local lab: settings decrypted in memory (Rmc-JQX1JF in memory strings)','المختبر المحلي: الإعدادات مفكوكة في الذاكرة (Rmc-JQX1JF في نصوص الذاكرة)'),'obs',['F19','F43','F79']],
+ [X('Mutex Rmc-JQX1JF','الـ Mutex ‏Rmc-JQX1JF'),X('Absent from strings (encrypted); IDA: name read from settings','غائب عن النصوص (مشفر)، وفي IDA: الاسم من الإعدادات'),X('ANY.RUN at +30 ms; Process Explorer handle','ANY.RUN بعد 30 مللي ثانية، ومقبض في Process Explorer'),'obs',['F45','F70','F76']],
+ [X('Keylogger','مسجل المفاتيح'),X('Keylogger strings; IDA: WH_KEYBOARD_LL hook','نصوص الـ Keylogger، وفي IDA: خطاف WH_KEYBOARD_LL'),X('logs.dat after 5 s (both); written encrypted every ~10 s (local)','logs.dat بعد 5 ثوانٍ في البيئتين، ويُكتب مشفرًا كل نحو 10 ثوانٍ محليًا'),'obs',['F47','F68','F81','F82']],
+ [X('Registry key Rmc-JQX1JF (exepath, licence)','مفتاح Rmc-JQX1JF ‏(exepath وlicence)'),X('—','—'),X('ANY.RUN and local lab: both values written in the first 0.1 s','ANY.RUN والمختبر المحلي: كتابة القيمتين خلال أول 0.1 ثانية'),'obs',['F69','F83']],
+ [X('C2 over TLS to gotdns.ch:2718','الاتصال بالمهاجم عبر TLS على gotdns.ch:2718'),X('VirusTotal: same domain and port (2023); IDA: TLS strings','VirusTotal: النطاق والمنفذ نفسهما (2023)، وفي IDA: نصوص TLS'),X('DNS queries every ~5 s, all failing; no connection (isolated lab)','استعلامات DNS كل نحو 5 ثوانٍ وكلها فاشلة، ولا اتصال (المختبر معزول)'),'try',['F12','F35','F64','F65']],
+ [X('Persistence via Run key','الثبات عبر مفتاح Run'),X('Run string; IDA: conditional write to HKCU Run','نص مفتاح Run، وفي IDA: كتابة مشروطة في Run'),X('Not observed in either environment','لم يُرصد في أي بيئة'),'code',['F59','F83']],
+ [X('Installation to ProgramData\\Remcos','التثبيت في ProgramData\\Remcos'),X('Enabled per the published solution','مفعّل حسب الحل المنشور'),X('Not observed; ProgramData filter empty','لم يُرصد، وفلتر ProgramData فارغ'),'no',['F84']],
+ [X('UAC bypass via eventvwr.exe','تخطي UAC عبر eventvwr.exe'),X('eventvwr / mscfile strings; IDA: full technique','نصوص eventvwr وmscfile، وفي IDA: التقنية كاملة'),X('Not observed','لم يُرصد'),'code',['F35','F55']],
+ [X('Process injection (hollowing)','حقن العمليات (Process Hollowing)'),X('Injection imports; hidden NtUnmapViewOfSection','دوال الحقن المستوردة، وNtUnmapViewOfSection المخفية'),X('No child process in either environment (does not rule out every form of injection)','لا عمليات فرعية في البيئتين (لا ينفي كل أشكال الحقن)'),'code',['F21','F85']],
+ [X('Browser credential theft','سرقة بيانات المتصفحات'),X('CryptUnprotectData; Chrome/Firefox/Opera paths','CryptUnprotectData ومسارات Chrome وFirefox وOpera'),X('ANY.RUN YARA alert (T1555): a rule match, not proof of theft','تنبيه YARA في ANY.RUN ‏(T1555): تطابق قاعدة لا إثبات سرقة'),'any',['F22','F31','F67']],
+ [X('Screen capture, clipboard theft','تصوير الشاشة وسرقة الحافظة'),X('gdiplus / GDI32; GetClipboardData','gdiplus وGDI32 وGetClipboardData'),X('gdiplus loaded in the process; no capture event recorded','مكتبة gdiplus محمّلة في العملية، دون حدث تصوير مسجل'),'code',['F9','F22','F76']],
+ [X('Anti-debugging','مكافحة التصحيح'),X('VirusTotal tag detect-debug-environment; capa in the published solution','وسم detect-debug-environment في VirusTotal، وcapa في الحل المنشور'),X('—','—'),'vt',['F6']]
+];
+let mf='all';
+function renderMatrix(){const opts=[['all',X('All','الكل')],['obs',ST.obs[0]],['try',ST.try[0]],['code',X('Code only / not observed','في الكود فقط / لم يُرصد')]];
+ $('#mfilter').innerHTML=opts.map(([k,l])=>'<button type="button" aria-pressed="'+(k===mf)+'" data-k="'+k+'">'+esc(L(l))+'</button>').join('');
+ $('#mfilter').querySelectorAll('button').forEach(b=>b.onclick=()=>{mf=b.dataset.k;renderMatrix()});
+ $('#mrows').innerHTML=M.filter(r=>mf==='all'||r[3]===mf||(mf==='code'&&['code','no','any','vt'].includes(r[3]))).map(r=>'<tr><td>'+esc(L(r[0]))+'</td><td class="src">'+esc(L(r[1]))+'</td><td class="src">'+esc(L(r[2]))+'<div style="margin-top:6px">'+ev(r[4])+'</div></td><td>'+chip(r[3])+'</td></tr>').join('')}
+
+/* runtime lanes: [lane, seconds, label, detail, evidence, colour] */
+const R=[
+ ['local',0,X('Start · PID 2360','بدء التشغيل · PID 2360'),X('7:36:24 PM, parent explorer.exe (the user ran it, T1204.002).','الساعة 7:36:24 مساءً، والعملية الأم explorer.exe (شغّلها المستخدم، T1204.002).'),['F77','F85'],'#b89c93'],
+ ['local',0.119,X('Registry writes','الكتابة في الريجستري'),X('7:36:24.119: HKCU\\SOFTWARE\\Rmc-JQX1JF\\exepath and \\licence, both SUCCESS. The only two registry writes in 7 minutes.','7:36:24.119: ‏exepath وlicence في HKCU\\SOFTWARE\\Rmc-JQX1JF، وكلاهما SUCCESS. الكتابتان الوحيدتان خلال 7 دقائق.'),['F83'],'#c9a8f0'],
+ ['local',5,X('logs.dat created','إنشاء logs.dat'),X('7:36:29: CREATE (NAME NOT FOUND) → CREATE SUCCESS → WRITE → SET_INFORMATION.','الساعة 7:36:29: ⁦CREATE (NAME NOT FOUND) → CREATE SUCCESS → WRITE → SET_INFORMATION⁩.'),['F81'],'#f07a7a'],
+ ['local',15,X('Periodic write','كتابة دورية'),X('7:36:39: open, read, write, close. Keystrokes are buffered and flushed to the file about every 10 seconds.','7:36:39: فتح وقراءة وكتابة وإغلاق. تُجمع الضغطات في الذاكرة وتُفرّغ في الملف كل نحو 10 ثوانٍ.'),['F81'],'#f07a7a'],
+ ['local',25,X('Periodic write','كتابة دورية'),X('7:36:49: same cycle. When opened, the file is unreadable and “test password 123” cannot be found: encrypted. The log’s encryption algorithm was not determined.','7:36:49: الدورة نفسها. عند فتح الملف يظهر غير مقروء ولا يوجد "test password 123": مشفر. لم تُحدد خوارزمية تشفير السجل.'),['F81','F82'],'#f07a7a'],
+ ['any',0.03,X('Mutex created','إنشاء الـ Mutex'),X('+30 ms: Rmc-JQX1JF created, and HookSwitchHookEnabledEvent opened (keyboard hooks).','بعد 30 مللي ثانية: إنشاء Rmc-JQX1JF وفتح HookSwitchHookEnabledEvent المرتبط بخطافات لوحة المفاتيح.'),['F70'],'#f4a3bd'],
+ ['any',5.04,X('logs.dat created','إنشاء logs.dat'),X('+5,040 ms: C:\\Users\\admin\\AppData\\Roaming\\logs.dat, 144 bytes. The same 5-second delay as in the local lab.','بعد 5,040 مللي ثانية: ‏logs.dat بحجم 144 بايت، بنفس تأخير الخمس ثوانٍ في المختبر المحلي.'),['F68'],'#f07a7a'],
+ ['any',12.887,X('DNS query fails','فشل استعلام DNS'),X('12,887 ms: query for gdyhjjdhbvxgsfe.gotdns[.]ch, “IP addresses not found”. Suricata flags DYNAMIC_DNS.','12,887 مللي ثانية: استعلام عن النطاق مع "IP addresses not found"، وSuricata ينبه على DYNAMIC_DNS.'),['F64','F65'],'#eab06e'],
+ ['any',17.067,X('DNS retry','إعادة محاولة DNS'),X('17,067 ms: same query, same failure.','17,067 مللي ثانية: الاستعلام نفسه والفشل نفسه.'),['F64'],'#eab06e'],
+ ['any',22.187,X('DNS retry','إعادة محاولة DNS'),X('22,187 ms: about every 5 seconds, a beaconing pattern. An attempt is not a successful connection.','22,187 مللي ثانية: كل نحو 5 ثوانٍ، نمط Beaconing. المحاولة لا تعني نجاح الاتصال.'),['F64'],'#eab06e'],
+ ['any',27.306,X('DNS retry','إعادة محاولة DNS'),X('27,306 ms: no connection to 37.139.129.71:2718 or geoplugin.net follows, because DNS fails.','27,306 مللي ثانية: لا اتصال بعدها بالعنوان أو بـ geoplugin.net لأن DNS يفشل.'),['F64'],'#eab06e']
+];
+let rs=-1;
+function renderLanes(){const a=ar(),W=760,ml=110,mr=20,T=30,xs=s=>ml+s/T*(W-ml-mr),ly={any:55,local:120};let h='';
+ h+='<rect class="lane" x="'+ml+'" y="35" width="'+(W-ml-mr)+'" height="40" rx="6"/><rect class="lane" x="'+ml+'" y="100" width="'+(W-ml-mr)+'" height="40" rx="6"/>';
+ h+='<text class="lt" x="8" y="59">ANY.RUN</text><text class="lt" x="8" y="118">'+(a?'المختبر المحلي':'Local lab')+'</text><text class="lt" x="8" y="131" style="font-size:9px">Procmon</text>';
+ [0,5,10,15,20,25,30].forEach(s=>{h+='<line x1="'+xs(s)+'" x2="'+xs(s)+'" y1="30" y2="150" stroke="#3a2923"/><text class="lt" x="'+xs(s)+'" y="168" text-anchor="middle">'+s+'s</text>'});
+ R.forEach((r,i)=>{h+='<g class="mk'+(i===rs?' on':'')+'" data-i="'+i+'" tabindex="0" role="button" aria-label="'+esc(L(r[2]))+'"><circle cx="'+xs(r[1])+'" cy="'+ly[r[0]]+'" r="'+(i===rs?8:6.5)+'" fill="'+r[5]+'"/></g>'});
+ $('#lsvg').innerHTML='<title id="lsvgT">'+(a?'أحداث التشغيل في ANY.RUN والمختبر المحلي من 0 إلى 30 ثانية':'Runtime events in ANY.RUN and the local lab, 0 to 30 seconds')+'</title>'+h;
+ $('#lsvg').querySelectorAll('.mk').forEach(g=>{const go=()=>{rs=+g.dataset.i;renderLanes();const row=document.getElementById('ev-'+rs);if(row)row.scrollIntoView({block:'nearest',behavior:'smooth'})};g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+ const order=R.map((r,i)=>[r,i]).sort((x,y)=>x[0][0]===y[0][0]?x[0][1]-y[0][1]:(x[0][0]==='any'?-1:1));
+ $('#ldet').innerHTML='<table class="evtbl"><thead><tr><th>'+(a?'البيئة · الوقت':'Environment · time')+'</th><th>'+(a?'الحدث':'Event')+'</th><th>'+(a?'التفاصيل':'Detail')+'</th><th>'+(a?'الدليل':'Evidence')+'</th></tr></thead><tbody>'+order.map(([r,i])=>'<tr id="ev-'+i+'"'+(i===rs?' class="on"':'')+'><td class="mono" style="white-space:nowrap"><i class="dot" style="background:'+r[5]+'"></i>'+(r[0]==='any'?'ANY.RUN':(a?'المحلي':'Local'))+' · <span dir="ltr">+'+r[1]+' s</span></td><td><b>'+esc(L(r[2]))+'</b></td><td class="src">'+esc(L(r[3]))+'</td><td>'+ev(r[4])+'</td></tr>').join('')+'</tbody></table>';
+ $('#after').innerHTML='<b>'+(a?'بعد ذلك وحتى نحو 7 دقائق:':'After that, up to about 7 minutes:')+'</b> '+(a?'تستمر الكتابة الدورية ومحاولات DNS. سجّل Procmon ‏2,136 حدثًا من العينة. لا نشاط في ProgramData، ولا كتابة في مفتاح Run، ولا عمليات فرعية، وتبويب TCP/IP فارغ.':'the periodic writes and DNS attempts continue. Procmon recorded 2,136 events from the sample. No ProgramData activity, no Run-key write, no child process, and the TCP/IP tab stays empty.')+' '+ev(['F84','F85'])}
+
+/* MITRE (from the report's conclusion table) */
+const MI=[
+ [X('Execution','التنفيذ'),X('User Execution: Malicious File','تشغيل المستخدم لملف خبيث'),'T1204.002',X('Parent process explorer.exe','العملية الأم explorer.exe'),'obs'],
+ [X('Execution','التنفيذ'),X('Native API','Native API'),'T1106',X('ANY.RUN, IDA','ANY.RUN وIDA'),'obs'],
+ [X('Persistence','الثبات'),X('Registry Run Keys','مفاتيح Run في الريجستري'),'T1547.001',X('IDA: install_persistence','IDA: install_persistence'),'code'],
+ [X('Privilege Escalation','رفع الصلاحيات'),X('Bypass User Account Control','تخطي UAC'),'T1548.002',X('IDA: uac_bypass_eventvwr','IDA: uac_bypass_eventvwr'),'code'],
+ [X('Privilege Escalation','رفع الصلاحيات'),X('Access Token Manipulation','التلاعب برموز الوصول'),'T1134',X('AdjustTokenPrivileges','AdjustTokenPrivileges'),'code'],
+ [X('Defense Evasion','التخفي'),X('Obfuscated Files or Information','ملفات أو معلومات مشفرة'),'T1027',X('SETTINGS with RC4; logs.dat encrypted','SETTINGS بـ RC4، وlogs.dat مشفر'),'obs'],
+ [X('Defense Evasion','التخفي'),X('Process Injection','حقن العمليات'),'T1055',X('WriteProcessMemory, NtUnmapViewOfSection','WriteProcessMemory وNtUnmapViewOfSection'),'code'],
+ [X('Defense Evasion','التخفي'),X('Virtualization/Sandbox Evasion','التهرب من صناديق الرمل'),'T1497',X('long-sleeps tag','وسم long-sleeps'),'vt'],
+ [X('Defense Evasion','التخفي'),X('Modify Registry','تعديل الريجستري'),'T1112',X('HKCU\\SOFTWARE\\Rmc-JQX1JF','HKCU\\SOFTWARE\\Rmc-JQX1JF'),'obs'],
+ [X('Credential Access','سرقة بيانات الاعتماد'),X('Credentials from Password Stores','من مخازن كلمات المرور'),'T1555',X('CryptUnprotectData, browser paths (YARA)','CryptUnprotectData ومسارات المتصفحات (YARA)'),'any'],
+ [X('Credential Access','سرقة بيانات الاعتماد'),X('Input Capture: Keylogging','التقاط الإدخال'),'T1056.001',X('WH_KEYBOARD_LL, logs.dat','WH_KEYBOARD_LL وlogs.dat'),'obs'],
+ [X('Discovery','الاستكشاف'),X('System Information Discovery','معلومات النظام'),'T1082',X('“ows 10 Home” in memory','"ows 10 Home" في الذاكرة'),'obs'],
+ [X('Discovery','الاستكشاف'),X('Query Registry','استعلام الريجستري'),'T1012',X('ANY.RUN','ANY.RUN'),'obs'],
+ [X('Discovery','الاستكشاف'),X('Process Discovery','قائمة العمليات'),'T1057',X('CreateToolhelp32Snapshot','CreateToolhelp32Snapshot'),'code'],
+ [X('Collection','الجمع'),X('Screen Capture','تصوير الشاشة'),'T1113',X('gdiplus, YARA in ANY.RUN','gdiplus وYARA في ANY.RUN'),'code'],
+ [X('Collection','الجمع'),X('Clipboard Data','بيانات الحافظة'),'T1115',X('GetClipboardData','GetClipboardData'),'code'],
+ [X('Command and Control','القيادة والتحكم'),X('Non-Standard Port','المنفذ غير القياسي'),'T1571',X('Port 2718','المنفذ 2718'),'vt'],
+ [X('Command and Control','القيادة والتحكم'),X('Non-Application Layer Protocol','بروتوكول غير تطبيقي (TCP)'),'T1095',X('socket / connect','socket وconnect'),'vt'],
+ [X('Command and Control','القيادة والتحكم'),X('Encrypted Channel','قناة مشفرة'),'T1573',X('TLS strings','نصوص TLS'),'code'],
+ [X('Command and Control','القيادة والتحكم'),X('Ingress Tool Transfer','نقل الأدوات'),'T1105',X('URLDownloadToFileW','URLDownloadToFileW'),'code']
+];
+let mif='all';
+function renderMitre(){const opts=[['all',X('All','الكل')],['obs',ST.obs[0]],['code',ST.code[0]],['tool',X('Tool report (VirusTotal / ANY.RUN)','تقرير أداة (VirusTotal / ANY.RUN)')]];
+ $('#mifilter').innerHTML=opts.map(([k,l])=>'<button type="button" aria-pressed="'+(k===mif)+'" data-k="'+k+'">'+esc(L(l))+'</button>').join('');
+ $('#mifilter').querySelectorAll('button').forEach(b=>b.onclick=()=>{mif=b.dataset.k;renderMitre()});
+ $('#mirows').innerHTML=MI.filter(r=>mif==='all'||r[4]===mif||(mif==='tool'&&['vt','any'].includes(r[4]))).map(r=>'<tr><td>'+esc(L(r[0]))+'</td><td>'+esc(L(r[1]))+'</td><td class="ltr"><code>'+r[2]+'</code></td><td class="src">'+esc(L(r[3]))+'</td><td>'+chip(r[4])+'</td></tr>').join('')}
+
+/* IOCs (network values defanged) */
+const IO=[
+ ['SHA256','94a4e5c7a3524175c0306c5748c719a940a7bfbe778c5a16627193a684fa10f0',X('Sample','العينة')],
+ ['SHA1','15b7a27f00cde9d7a5044ced7578a574fde0bc7b',X('Sample','العينة')],
+ ['MD5','23fd189553e4730f972c2f5110820080',X('Sample','العينة')],
+ ['Imphash','c9b0c44044380df67a7de0c7865c0e2a',X('Import hash: links related builds, does not prove identity','بصمة الاستيراد: تربط عينات مرتبطة ولا تثبت التطابق')],
+ [X('Domain','نطاق'),'gdyhjjdhbvxgsfe.gotdns[.]ch',X('C2 server','سيرفر المهاجم')],
+ [X('IP:port','IP:منفذ'),'37.139.129[.]71:2718',X('C2 address in 2023 (VirusTotal)','عنوان المهاجم عام 2023 (VirusTotal)')],
+ ['URL','hxxp://geoplugin[.]net/json.gp',X('Legitimate service abused to locate the victim','خدمة شرعية تُستغل لمعرفة موقع الضحية')],
+ ['Mutex','Rmc-JQX1JF',X('Prevents multiple instances','منع تعدد النسخ')],
+ [X('Registry key','مفتاح ريجستري'),'HKCU\\SOFTWARE\\Rmc-JQX1JF (exepath, licence)',X('Stores the path and licence','تخزين المسار والترخيص')],
+ [X('File','ملف'),'%AppData%\\logs.dat',X('Encrypted keylogger log','سجل الـ Keylogger المشفر')],
+ [X('Registry key (possible)','مفتاح ريجستري (محتمل)'),'HKCU\\Software\\Classes\\mscfile\\shell\\open\\command',X('UAC bypass','تخطي UAC')],
+ [X('Registry key (possible)','مفتاح ريجستري (محتمل)'),'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',X('Persistence','الثبات')],
+ [X('Path (possible)','مسار (محتمل)'),'%ProgramData%\\Remcos\\remcos.exe',X('Install path per the published solution','مسار التثبيت حسب الحل المنشور')],
+ [X('Network behaviour','سلوك شبكي'),X('DNS queries about every 5 s to a gotdns.ch subdomain','استعلامات DNS كل نحو 5 ثوانٍ لنطاق فرعي من gotdns.ch'),X('Beaconing','Beaconing')]
+];
+function renderIOC(){$('#iorows').innerHTML=IO.map(r=>{const v=L(r[1]);return '<tr><td>'+esc(L(r[0]))+'</td><td class="ltr"><code>'+esc(v)+'</code></td><td>'+esc(L(r[2]))+'</td><td><button type="button" class="copy" data-copy="'+esc(v)+'">'+(ar()?'نسخ':'Copy')+'</button></td></tr>'}).join('');
+ $('#iorows').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent=ar()?'تم النسخ':'Copied'}catch(e){b.textContent=ar()?'انسخ يدويًا':'Copy manually'}})}
+
+/* conclusion blocks */
+function renderEnd(){const a=ar();
+ $('#lessons').innerHTML=[[X('Don’t trust one tool blindly','لا تُصدَّق الأداة بشكل أعمى'),X('DIE called the file “packed”; three other tools showed it was not.','صنّف DIE الملف "packed" لكن ثلاث أدوات أخرى نفت ذلك.')],[X('Measure at more than one level','القياس على أكثر من مستوى'),X('Section entropy hid SETTINGS; resource entropy exposed it.','إنتروبيا القسم أخفت SETTINGS وإنتروبيا المورد أظهرته.')],[X('A missing string is information','النص الغائب معلومة بحد ذاته'),X('The C2 and mutex missing from strings led to finding the encryption.','غياب عنوان المهاجم والـ Mutex عن النصوص قاد إلى اكتشاف التشفير.')],[X('Sandbox results are time-bound','نتيجة صندوق الرمل مرتبطة بالوقت'),X('The same sample reached its C2 in 2023 (VirusTotal) and failed today (ANY.RUN) because the server is gone.','العينة نفسها اتصلت بالمهاجم عام 2023 وفشلت اليوم لأن السيرفر أُغلق.')]].map(([h,p])=>'<div class="panel"><h3 style="font-size:1rem">'+esc(L(h))+'</h3><p style="color:var(--soft);font-size:.9rem">'+esc(L(p))+'</p></div>').join('');
+ const pr=[X('Identity of the sample (three matching hashes).','هوية العينة (تطابق الهاشات الثلاثة).'),X('RC4-encrypted configuration in SETTINGS, decrypted at runtime.','إعدادات مشفرة بـ RC4 في SETTINGS تُفك أثناء التشغيل.'),X('Mutex Rmc-JQX1JF and the HKCU\\SOFTWARE\\Rmc-JQX1JF key.','الـ Mutex ‏Rmc-JQX1JF والمفتاح HKCU\\SOFTWARE\\Rmc-JQX1JF.'),X('An active keylogger writing encrypted data to logs.dat about every 10 s.','Keylogger فعّال يكتب بيانات مشفرة في logs.dat كل نحو 10 ثوانٍ.'),X('Periodic C2 DNS attempts, about every 5 s.','محاولات DNS دورية للمهاجم كل نحو 5 ثوانٍ.')];
+ const np=[X('Persistence, UAC bypass and installation: present in code, not triggered within 70 s / ~7 min.','الثبات وتخطي UAC والتثبيت: موجودة في الكود ولم تُفعّل خلال 70 ثانية ونحو 7 دقائق.'),X('Why they did not trigger: a longer wait, or a condition tied to the offline C2, are possible explanations, not proven.','سبب عدم تفعيلها: انتظار أطول أو شرط مرتبط بالمهاجم المتوقف تفسيرات محتملة غير مثبتة.'),X('The algorithm used to encrypt logs.dat was not determined, nor whether the test string was fully captured.','لم تُحدد خوارزمية تشفير logs.dat، ولا ما إذا سُجل النص التجريبي كاملًا.'),X('A successful C2 session: the server was offline and the lab isolated.','جلسة اتصال ناجحة بالمهاجم: السيرفر متوقف والمختبر معزول.'),X('Credential theft: indicated by code and a YARA rule, not by a theft event.','سرقة بيانات الاعتماد: تشير إليها الدوال وقاعدة YARA دون حدث سرقة فعلي.')];
+ $('#lim').innerHTML='<div class="panel"><h3>'+(a?'مُثبت بالأدلة':'Proven by the evidence')+'</h3><ul class="ticks proven">'+pr.map(x=>'<li>'+esc(L(x))+'</li>').join('')+'</ul></div><div class="panel"><h3>'+(a?'غير مُثبت أو خارج نطاق التحليل':'Not proven, or outside this analysis')+'</h3><ul class="ticks notp">'+np.map(x=>'<li>'+esc(L(x))+'</li>').join('')+'</ul></div>';
+ $('#recs').innerHTML=[[X('Detection','الكشف'),[X('Add the hashes, domain and mutex to EDR/SIEM.','إضافة الهاشات والنطاق والـ Mutex إلى EDR/SIEM.'),X('Monitor for mutexes starting with Rmc- and keys matching HKCU\\SOFTWARE\\Rmc-*, which stay constant across Remcos versions.','مراقبة إنشاء أي Mutex يبدأ بـ Rmc- وأي مفتاح بالنمط HKCU\\SOFTWARE\\Rmc-*، لأنها ثابتة بين إصدارات Remcos.'),X('Alert on any change to HKCU\\Software\\Classes\\mscfile\\shell\\open\\command; there is no usual legitimate reason to change it.','التنبيه على أي تعديل لمفتاح HKCU\\Software\\Classes\\mscfile\\shell\\open\\command، فلا يوجد سبب شرعي معتاد لتغييره.'),X('Alert on repeated queries to free dynamic-DNS domains and on geoplugin.net requests from non-browser processes.','التنبيه على الاستعلامات المتكررة لنطاقات DNS الديناميكي المجانية وطلبات geoplugin.net من غير المتصفحات.')]],[X('Prevention','الوقاية'),[X('Set UAC to “Always notify”, which defeats the eventvwr bypass.','ضبط UAC على "Always notify"، وهذا يُفشل تقنية eventvwr.'),X('No admin rights for daily use.','عدم منح صلاحيات المسؤول في الاستخدام اليومي.'),X('Block unsigned executables from Downloads and Temp (e.g. AppLocker).','حظر الملفات التنفيذية غير الموقعة من Downloads وTemp عبر سياسات مثل AppLocker.'),X('Train users not to open unknown attachments: the sample needs the user to run it.','تدريب المستخدمين على عدم فتح المرفقات المجهولة، لأن العينة تحتاج أن يشغّلها المستخدم بنفسه.')]],[X('Response','الاستجابة'),[X('Isolate the machine from the network immediately.','عزل الجهاز عن الشبكة فورًا.'),X('Treat every password used on the machine as stolen and change it from a clean device, because of the keylogger and browser theft. This is a precaution, not a claim that each password was proven stolen.','اعتبار كل كلمات المرور المستخدمة على الجهاز مسروقة وتغييرها من جهاز نظيف، بسبب الـ Keylogger وسرقة بيانات المتصفحات. هذا إجراء احترازي وليس ادعاءً بأن كل كلمة مرور ثبتت سرقتها.'),X('Remove logs.dat and the Rmc-JQX1JF key, check Run and mscfile; reinstalling is preferable.','حذف logs.dat ومفتاح Rmc-JQX1JF والتحقق من Run وmscfile، والأفضل إعادة تثبيت النظام.')]]].map(([h,l])=>'<div class="panel"><h3 style="font-size:1rem">'+esc(L(h))+'</h3><ul class="ticks">'+l.map(x=>'<li>'+esc(L(x))+'</li>').join('')+'</ul></div>').join('')}
+
+window.renderCasePage=function(){renderTop();renderPhases();renderPE();renderCalls();renderMatrix();renderLanes();renderMitre();renderIOC();renderEnd()};
+})();
+</script>
+</body>
+</html>

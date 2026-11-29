@@ -1,256 +1,36 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fatmah Alhusieen | Cybersecurity Portfolio</title>
-<meta name="description" content="Interactive cybersecurity portfolio of Fatmah Alhusieen: SOC simulations, digital forensics case files, malware analysis lab, threat intelligence and detection engineering.">
+<meta name="description" content="Interactive cybersecurity portfolio of Fatmah Alhusieen: SOC, digital forensics, malware analysis, threat intelligence and detection engineering.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-/* Layout idea: an analyst's workbench. Every project is a case file with a live console you can run; mono metadata strips sit above plain-language findings. Single theme by choice: espresso brown with a rose-pink evidence tag. */
-:root{
-  --bg:#1b1210;
-  --surface:#251915;
-  --well:#20150f;
-  --line:#3f2c26;
-  --ink:#f7ebe6;
-  --soft:#e2cfc8;
-  --muted:#b89c93;
-  --tag:#f4a3bd;
-  --ok:#8fd3a6;
-  --warn:#eab06e;
-  --bad:#f07a7a;
-  --plan:#c9a8f0;
-  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
-  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--body);-webkit-font-smoothing:antialiased}
-a{color:var(--tag);text-underline-offset:3px}
-button{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:2px solid var(--tag);outline-offset:3px;border-radius:4px}
-h1,h2,h3,h4{font-family:var(--display);line-height:1.12;margin:0;text-wrap:balance;font-weight:600}
-p{margin:0}
-.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
-code{font-family:var(--mono);font-size:.86em;background:#2f201b;border:1px solid var(--line);padding:1px 6px;border-radius:4px;color:#ffc4d6;word-break:break-all}
-.mono{font-family:var(--mono);font-size:.78rem;letter-spacing:.02em}
-.muted{color:var(--muted)}
-.note{font-size:.82rem;color:var(--muted);border-left:2px solid var(--line);padding-left:12px}
-
-/* nav */
-nav.top{position:sticky;top:0;z-index:20;background:rgba(27,18,16,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
-.brand{font-family:var(--mono);font-size:.85rem;color:var(--ink);text-decoration:none;white-space:nowrap}
-.brand b{color:var(--tag);font-weight:500}
-.navlinks{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none}
-.navlinks a{color:var(--muted);text-decoration:none;font-size:.85rem;white-space:nowrap}
-.navlinks a:hover{color:var(--ink)}
-@media (max-width:980px){.navlinks{display:none}}
-
-/* hero */
-.hero{padding:64px 0 56px;border-bottom:1px solid var(--line)}
-.hero-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:start}
-.eyebrow{font-family:var(--mono);font-size:.76rem;color:var(--tag);letter-spacing:.08em;text-transform:uppercase}
-.hero h1{font-size:clamp(2.6rem,6vw,4.4rem);font-weight:800;letter-spacing:-.025em;margin:14px 0}
-.hero .role{font-family:var(--display);font-size:clamp(1.15rem,2vw,1.4rem)}
-.lede{color:var(--soft);max-width:58ch;font-size:1.03rem}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 24px}
-.chip{font-family:var(--mono);font-size:.73rem;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:var(--surface)}
-.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 17px;border-radius:8px;font-weight:600;font-size:.9rem;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--surface);transition:border-color .2s,transform .2s}
-.btn:hover{border-color:var(--tag);transform:translateY(-1px)}
-.btn.primary{background:var(--tag);color:#2b1118;border-color:var(--tag)}
-.btn.sm{padding:7px 12px;font-size:.82rem}
-.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.stats div{background:var(--surface);padding:18px 20px}
-.stats strong{display:block;font-family:var(--display);font-size:2.1rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.stats span{font-size:.82rem;color:var(--muted)}
-.hero-quote{margin-top:16px;padding:14px 16px;border-left:2px solid var(--tag);background:var(--well);font-family:var(--display);font-size:1.02rem}
-
-/* sections */
-section.block{padding:80px 0;border-bottom:1px solid var(--line)}
-.sec-head{display:grid;grid-template-columns:170px 1fr;gap:32px;margin-bottom:36px;align-items:baseline}
-.sec-head .idx{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
-.sec-head .idx b{color:var(--tag);font-weight:500}
-.sec-head h2{font-size:clamp(1.9rem,3.6vw,2.6rem);letter-spacing:-.015em}
-.sec-head p{color:var(--muted);margin-top:10px;max-width:64ch}
-@media (max-width:860px){.hero-grid{grid-template-columns:1fr}.sec-head{grid-template-columns:1fr;gap:8px}}
-
-/* project tabs */
-.ptabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-.ptab{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font-size:.88rem;font-weight:500;color:var(--muted)}
-.ptab[aria-selected="true"]{border-color:var(--tag);color:var(--ink);background:#33221d}
-.project{display:none;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;position:relative}
-.project.on{display:block}
-.project::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tag)}
-.strip{display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 26px;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:.73rem;color:var(--muted)}
-.strip b{color:var(--ink);font-weight:500}
-.status{display:inline-flex;align-items:center;gap:6px}
-.status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.s-ok{color:var(--ok)}.s-part{color:var(--warn)}.s-plan{color:var(--plan)}
-.pbody{display:grid;grid-template-columns:1fr 1.15fr;gap:32px;padding:24px 26px 26px}
-@media (max-width:900px){.pbody{grid-template-columns:1fr}}
-.pbody h3{font-size:clamp(1.35rem,2.4vw,1.7rem);margin-bottom:10px}
-.pbody .desc{color:var(--soft);display:grid;gap:12px}
-h4.lbl{font-family:var(--mono);font-size:.72rem;font-weight:500;color:var(--tag);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px}
-.tags{display:flex;flex-wrap:wrap;gap:6px}
-.tags span{font-family:var(--mono);font-size:.71rem;padding:3px 8px;border-radius:5px;background:#2f201b;color:#d6c1b9;border:1px solid var(--line)}
-.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.links span{font-family:var(--mono);font-size:.7rem;padding:3px 8px;border-radius:5px;border:1px dashed var(--line);color:var(--muted)}
-
-/* console (shared demo frame) */
-.console{background:var(--well);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.chead{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.72rem;color:var(--muted)}
-.chead .live{color:var(--tag)}
-.cbody{padding:16px;display:grid;gap:14px}
-.field{display:grid;gap:6px}
-.field>span{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.opts{display:flex;flex-wrap:wrap;gap:6px}
-.opt{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font-size:.83rem;color:var(--soft)}
-.opt[aria-pressed="true"]{border-color:var(--tag);color:var(--ink);background:#3a2620}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.out{border:1px solid var(--line);border-radius:10px;padding:14px;background:#1c120e;min-height:120px;font-size:.88rem}
-.out .idle{color:var(--muted);font-family:var(--mono);font-size:.78rem}
-.alert-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
-.sev{font-family:var(--mono);font-size:.7rem;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
-.sev.high{color:var(--bad)}.sev.med{color:var(--warn)}.sev.low{color:var(--ok)}
-.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 12px;font-size:.84rem;margin-top:8px}
-.kv dt{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
-.kv dd{margin:0;color:var(--soft)}
-.log{font-family:var(--mono);font-size:.76rem;color:var(--soft);display:grid;gap:3px;margin-top:10px}
-.log .t{color:var(--tag)}
-.disclaim{font-size:.75rem;color:var(--muted);padding:10px 14px;border-top:1px solid var(--line)}
-.term{font-family:var(--mono);font-size:.78rem;line-height:1.7;white-space:pre-wrap;color:var(--soft);min-height:190px}
-.term .p{color:var(--tag)}.term .g{color:var(--ok)}.term .w{color:var(--warn)}.term .r{color:var(--bad)}
-.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.flow div{border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--surface);font-size:.8rem;opacity:.45;transition:opacity .3s,border-color .3s}
-.flow div b{display:block;font-family:var(--display);font-size:.95rem;margin-bottom:2px}
-.flow div.lit{opacity:1;border-color:var(--tag)}
-@media (max-width:560px){.flow{grid-template-columns:1fr 1fr}}
-.meter{height:8px;border-radius:4px;background:#3a2923;overflow:hidden}
-.meter i{display:block;height:100%;transition:width .6s}
-
-/* filters + cards */
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
-.filters button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.84rem;color:var(--muted)}
-.filters button[aria-pressed="true"]{border-color:var(--tag);color:var(--ink);background:#33221d}
-.filters .count{font-family:var(--mono);font-size:.7rem;margin-left:6px;color:var(--tag)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px;display:grid;gap:8px;align-content:start;text-align:left;transition:border-color .2s,transform .2s}
-button.card:hover{border-color:var(--tag);transform:translateY(-2px)}
-.card .cat{font-family:var(--mono);font-size:.7rem;color:var(--tag)}
-.card h3{font-size:1.06rem}
-.card p{font-size:.86rem;color:var(--soft)}
-.card .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
-.card .foot span:last-child:not(:first-child){white-space:nowrap;color:var(--tag)}
-
-/* modal */
-dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:0;max-width:760px;width:calc(100% - 32px)}
-dialog::backdrop{background:rgba(10,6,5,.7)}
-.mhead{display:flex;justify-content:space-between;gap:12px;align-items:start;padding:20px 22px;border-bottom:1px solid var(--line)}
-.mhead h3{font-size:1.4rem}
-.mbody{padding:20px 22px;display:grid;gap:14px;max-height:70vh;overflow:auto}
-.msec{display:grid;grid-template-columns:170px 1fr;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:.9rem}
-.msec:last-child{border-bottom:0}
-.msec b{font-family:var(--mono);font-size:.72rem;font-weight:500;color:var(--muted);text-transform:uppercase}
-.msec span{color:var(--soft)}
-.pending{color:var(--warn);font-family:var(--mono);font-size:.78rem}
-@media (max-width:600px){.msec{grid-template-columns:1fr}}
-.x{background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;flex:none}
-
-/* PE explorer */
-.pe{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-@media (max-width:760px){.pe{grid-template-columns:1fr}}
-.secrow{display:grid;grid-template-columns:62px 1fr 64px;gap:10px;align-items:center;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;width:100%;text-align:left}
-.secrow:hover{background:var(--surface)}
-.secrow[aria-pressed="true"]{border-color:var(--tag);background:var(--surface)}
-.secrow code{background:none;border:0;padding:0;color:var(--ink)}
-.secrow .num{font-family:var(--mono);font-size:.75rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
-.scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.66rem;color:var(--muted);padding:0 74px 0 82px}
-
-/* kill chain */
-.kc{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.kc button{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 10px;text-align:left;display:grid;gap:4px;min-height:92px;align-content:start}
-.kc button span{font-family:var(--mono);font-size:.7rem;color:var(--tag)}
-.kc button b{font-family:var(--display);font-size:.92rem;font-weight:600;line-height:1.2}
-.kc button[aria-pressed="true"]{border-color:var(--tag);background:#3a2620}
-@media (max-width:900px){.kc{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:520px){.kc{grid-template-columns:repeat(2,1fr)}}
-.kcd{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--well);padding:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
-@media (max-width:760px){.kcd{grid-template-columns:1fr}}
-.kcd h4{font-family:var(--mono);font-size:.7rem;font-weight:500;color:var(--tag);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
-.kcd p{font-size:.88rem;color:var(--soft)}
-
-/* tables */
-.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-table{width:100%;border-collapse:collapse;min-width:600px}
-th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
-th{font-family:var(--mono);font-size:.7rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;background:var(--well)}
-tr:last-child td{border-bottom:0}
-td:first-child{font-weight:600;white-space:nowrap}
-td{color:var(--soft)}
-
-/* split panels */
-.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-@media (max-width:860px){.two{grid-template-columns:1fr}}
-.panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:22px}
-.panel h3{font-size:1.2rem;margin-bottom:12px}
-ul.ticks{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-ul.ticks li{position:relative;padding-left:18px;color:var(--soft);font-size:.92rem}
-ul.ticks li::before{content:"";position:absolute;left:0;top:.68em;width:7px;height:1px;background:var(--tag)}
-
-/* timeline */
-.tl{display:grid;gap:0;border-left:1px solid var(--line);margin-left:6px}
-.tl article{position:relative;padding:0 0 26px 26px}
-.tl article::before{content:"";position:absolute;left:-6px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--tag)}
-.tl .when{font-family:var(--mono);font-size:.72rem;color:var(--tag)}
-.tl h3{font-size:1.2rem;margin:2px 0 4px}
-.tl p{color:var(--soft);font-size:.9rem;max-width:62ch}
-.big{font-family:var(--display);font-size:2rem;font-weight:800}
-
-/* arsenal */
-.ars{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
-.ars .panel{padding:18px}
-.ars h3{font-size:1.02rem;margin-bottom:10px}
-.tool{background:#2f201b;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-family:var(--mono);font-size:.74rem;color:#d6c1b9;margin:0 6px 6px 0}
-.tool[aria-pressed="true"]{border-color:var(--tag);color:var(--ink);background:#4a2c2e}
-.toolout{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--well);padding:16px 18px;font-size:.9rem;color:var(--soft);min-height:56px}
-
-/* contact */
-.contact{padding:88px 0 64px}
-.contact h2{font-size:clamp(2.2rem,5vw,3.4rem);font-weight:800;letter-spacing:-.02em;margin:12px 0 16px}
-.clist{margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.clist div{background:var(--surface);padding:18px 20px}
-.clist dt{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:4px}
-.clist dd{margin:0;font-weight:500;word-break:break-word}
-footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:.84rem}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
-footer em{font-family:var(--display);font-style:normal;color:var(--ink)}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+<script src="assets/js/i18n.js"></script>
 </head>
 <body>
 
 <nav class="top" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="#top">fatmah<b>@</b>dfir:~$</a>
-    <div class="navlinks">
-      <a href="#projects">Projects</a>
-      <a href="#cases">Case Files</a>
-      <a href="#malware">Malware Lab</a>
-      <a href="#soc">SOC</a>
-      <a href="#cti">Threat Intel</a>
-      <a href="#experience">Experience</a>
-      <a href="#education">Education</a>
-      <a href="#arsenal">Arsenal</a>
-      <a href="#reports">Reports</a>
-      <a href="#contact">Contact</a>
+    <a class="brand ltr" href="#top">fatmah<b>@</b>dfir:~$</a>
+    <div class="navr">
+      <div class="navlinks">
+        <a href="#about" data-i18n="nav.about">About</a>
+        <a href="#projects" data-i18n="nav.projects">Projects</a>
+        <a href="#cases" data-i18n="nav.cases">Case Files</a>
+        <a href="#malware" data-i18n="nav.malware">Malware Lab</a>
+        <a href="#soc" data-i18n="nav.soc">SOC</a>
+        <a href="#cti" data-i18n="nav.cti">Threat Intel</a>
+        <a href="#experience" data-i18n="nav.exp">Experience</a>
+        <a href="#education" data-i18n="nav.edu">Education</a>
+        <a href="#arsenal" data-i18n="nav.ars">Skills</a>
+        <a href="#reports" data-i18n="nav.rep">Reports</a>
+        <a href="#contact" data-i18n="nav.contact">Contact</a>
+      </div>
+      <button class="langbtn" type="button" lang="ar">العربية</button>
     </div>
   </div>
 </nav>
@@ -258,163 +38,86 @@ footer em{font-family:var(--display);font-style:normal;color:var(--ink)}
 <header class="hero" id="top">
   <div class="wrap hero-grid">
     <div>
-      <div class="eyebrow">Interactive Cybersecurity Portfolio · Saudi Arabia</div>
-      <h1>Fatmah Alhusieen</h1>
-      <p class="role">Cybersecurity Graduate · SOC, Digital Forensics &amp; Threat Intelligence</p>
-      <div class="chips"><span class="chip">SOC</span><span class="chip">DFIR</span><span class="chip">CTI</span><span class="chip">Malware Analysis</span><span class="chip">Reverse Engineering</span><span class="chip">Detection Engineering</span></div>
-      <p class="lede">Run my projects, open my case files, and follow how I reason through evidence. Built from work across Umm Al-Qura University, cooperative training at the Ministry of Hajj and Umrah, KAUST Academy, and Tuwaiq Academy's Advanced Cybercrime and Digital Forensics Bootcamp.</p>
+      <div class="eyebrow" data-i18n="hero.eyebrow">Interactive Cybersecurity Portfolio · Saudi Arabia</div>
+      <h1 data-i18n="hero.name">Fatmah Alhusieen</h1>
+      <p class="role" data-i18n="hero.role">Cybersecurity Graduate · SOC, Digital Forensics &amp; Threat Intelligence</p>
+      <div class="chips ltr"><span class="chip">SOC</span><span class="chip">DFIR</span><span class="chip">CTI</span><span class="chip">Malware Analysis</span><span class="chip">Reverse Engineering</span><span class="chip">Detection Engineering</span></div>
+      <p class="lede" data-i18n="hero.lede">Explore my projects, open my case files, and follow how I reason through evidence. Built from work across Umm Al-Qura University, cooperative training at the Ministry of Hajj and Umrah, KAUST Academy, and Tuwaiq Academy's Advanced Cybercrime and Digital Forensics Bootcamp.</p>
       <div class="ctas">
-        <a class="btn primary" href="#projects">Try the interactive projects</a>
-        <a class="btn" href="#cases">Browse case files</a>
+        <a class="btn primary" href="projects/cybertwin/index.html" data-i18n="hero.cta1">Try the CyberTwin simulation</a>
+        <a class="btn" href="#cases" data-i18n="hero.cta2">Browse case files</a>
         <a class="btn" href="https://www.linkedin.com/in/fatmah-al-husieen-b25098274/" target="_blank" rel="noopener">LinkedIn</a>
         <a class="btn" href="https://github.com/Fatomhu" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
     <aside>
       <div class="stats">
-        <div><strong>3.95</strong><span>GPA / 4.00 · First-Class Honors</span></div>
-        <div><strong id="statCases">0</strong><span>forensic case files</span></div>
-        <div><strong>5</strong><span>interactive project demos</span></div>
-        <div><strong>12/25</strong><span>Wazuh use cases validated</span></div>
+        <div><strong>3.95</strong><span data-i18n="stat.gpa">GPA / 4.00 · First-Class Honors</span></div>
+        <div><strong class="ltr">40 h</strong><span data-i18n="stat.kaust">advanced cybersecurity training, KAUST Academy</span></div>
+        <div><strong>20</strong><span data-i18n="stat.devices">smart-home devices in CyberTwin</span></div>
+        <div><strong class="ltr">12/25</strong><span data-i18n="stat.wazuh">Wazuh use cases validated</span></div>
       </div>
-      <p class="hero-quote">Identifying an alert is the start. Understanding the story behind the evidence is the job.</p>
+      <p class="hero-quote" data-i18n="hero.quote">Identifying an alert is the start. Understanding the story behind the evidence is the job.</p>
     </aside>
   </div>
 </header>
 
 <main>
 
-<!-- 01 PROJECTS -->
+<!-- ABOUT -->
+<section class="block" id="about">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>01</b> / <span data-i18n="idx.about">about</span></div><div><h2 data-i18n="about.h">About me</h2></div></div>
+    <div class="about">
+      <div class="prose">
+        <p data-i18n="about.p1">I am a cybersecurity graduate from Umm Al-Qura University in Saudi Arabia. My path has been shaped by a strong interest in how cyberattacks happen, how they can be detected, and how digital evidence can be used to investigate them.</p>
+        <p data-i18n="about.p2">During my cooperative training at the Ministry of Hajj and Umrah, I gained exposure to enterprise security operations: SOC workflows, vulnerability management, threat intelligence, compliance, risk management and incident response. To sharpen my investigation skills, I joined Tuwaiq Academy's Advanced Cybercrime and Digital Forensics Bootcamp, working across Windows, Linux, mobile devices, memory and network traffic.</p>
+        <p data-i18n="about.p3">My practical work includes analyzing suspicious network activity, investigating malware-related artifacts, developing detection use cases in Wazuh, examining digital evidence, and mapping attacker behavior to MITRE ATT&amp;CK. I want to contribute to a Blue Team where I can improve threat detection, support incident investigations and help organizations strengthen their security posture.</p>
+        <p data-i18n="about.p4">Identifying alerts is the start. Understanding the story behind the evidence is the job.</p>
+      </div>
+      <dl class="facts">
+        <div><dt data-i18n="f.degree">Degree</dt><dd data-i18n="f.degreev">B.Sc. Cybersecurity</dd></div>
+        <div><dt data-i18n="f.uni">University</dt><dd data-i18n="f.univ">Umm Al-Qura University</dd></div>
+        <div><dt data-i18n="f.gpa">GPA</dt><dd class="ltr">3.95 / 4.00</dd></div>
+        <div><dt data-i18n="f.dist">Distinction</dt><dd data-i18n="f.distv">First-Class Honors</dd></div>
+        <div><dt data-i18n="f.focus">Focus</dt><dd class="ltr">SOC · DFIR · CTI</dd></div>
+        <div><dt data-i18n="f.based">Based in</dt><dd data-i18n="f.basedv">Saudi Arabia</dd></div>
+        <div><dt data-i18n="f.open">Open to</dt><dd data-i18n="f.openv">Roles incl. Riyadh</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
 <section class="block" id="projects">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>01</b> / interactive projects</div><div><h2>Run the projects</h2><p>Each project has a small console you can operate. The consoles run on sample data in your browser to show how each system behaves. None of them connect to live tools.</p></div></div>
-    <div class="ptabs" role="tablist" id="ptabs"></div>
+    <div class="sec-head"><div class="idx"><b>02</b> / <span data-i18n="idx.projects">projects</span></div><div><h2 data-i18n="proj.h">Projects &amp; defensive labs</h2><p data-i18n="proj.p">Each project gets its own page with an experience that fits what it does. Pages are added as I review each project's original material.</p></div></div>
 
-    <!-- CyberTwin -->
-    <article class="project" id="p-cybertwin" role="tabpanel">
-      <div class="strip"><span>CASE <b>FA-01</b></span><span>Graduation Project · Umm Al-Qura University</span><span><b>2025–2026</b></span><span class="status s-ok">Completed</span></div>
-      <div class="pbody">
-        <div>
-          <h3>CyberTwin: Security Digital Twin for Smart Homes</h3>
-          <div class="desc">
-            <p>A security-focused Digital Twin that mirrors a smart home of 20 devices (4 physical, 16 simulated) so security events can be monitored, visualized and investigated in one place.</p>
-            <p>It covers five attack scenarios: unauthorized access, DoS/DDoS, device or identity spoofing, network eavesdropping, and firmware compromise. Processing stays local for privacy.</p>
-          </div>
-          <h4 class="lbl">My contribution</h4>
-          <p class="muted" style="font-size:.9rem">Frontend implementation, interface testing (11 frontend tests passed), demo preparation and presentation.</p>
-          <h4 class="lbl">Stack</h4>
-          <div class="tags"><span>Home Assistant</span><span>MQTT</span><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>Docker</span><span>3D visualization</span></div>
-          <div class="links"><span>Live demo · soon</span><span>Architecture · soon</span><span>Report · soon</span><span>Video · soon</span></div>
-        </div>
-        <div class="console">
-          <div class="chead"><span>cybertwin://twin-console</span><span class="live">● sample mode</span></div>
-          <div class="cbody">
-            <div class="field"><span>1 · Pick a device</span><div class="opts" id="ctDev"></div></div>
-            <div class="field"><span>2 · Pick an attack scenario</span><div class="opts" id="ctAtk"></div></div>
-            <div class="row"><button class="btn primary sm" id="ctRun">Run scenario</button><button class="btn sm" id="ctReset">Reset</button></div>
-            <div class="out" id="ctOut"><span class="idle">Choose a device and a scenario, then run it.</span></div>
-          </div>
-          <p class="disclaim">Illustrative sample events. The real platform streams device data over MQTT into the twin.</p>
-        </div>
+    <a class="feature" href="projects/cybertwin/index.html">
+      <div>
+        <div class="mono" style="color:var(--tag)" data-i18n="proj.ct.tag">GRADUATION PROJECT · IoT SECURITY · DIGITAL TWIN</div>
+        <h3 style="font-size:clamp(1.5rem,3vw,2rem);margin:8px 0 10px">CyberTwin</h3>
+        <p style="color:var(--soft)" data-i18n="proj.ct.p">A security digital twin of a smart home that monitors IoT devices, detects threats, and shows each event inside a live digital model. Run five attack scenarios in an interactive simulation inspired by the project.</p>
+        <p class="btn primary sm" style="margin-top:16px;display:inline-flex" data-i18n="proj.ct.cta">Open the simulation →</p>
       </div>
-    </article>
+      <div class="tags ltr"><span>Home Assistant</span><span>MQTT</span><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>Docker</span><span>20 devices</span></div>
+    </a>
 
-    <!-- Mustadil -->
-    <article class="project" id="p-mustadil" role="tabpanel">
-      <div class="strip"><span>CASE <b>FA-02</b></span><span>OSINT · Image Geolocation</span><span class="status s-plan">In development</span></div>
+    <div class="pcards" id="soonProjects"></div>
+
+    <!-- Healthcare SOC demo (kept from current site) -->
+    <article class="project on" id="p-soc" style="margin-top:22px">
+      <div class="strip ltr"><span>CASE <b>FA-05</b></span><span>SOC · Detection Engineering · Wazuh</span><span><b>2026</b></span><span class="status s-part">25 planned · 12 validated</span></div>
       <div class="pbody">
         <div>
-          <h3>Mustadil (مستدل): Image Geolocation Platform</h3>
+          <h3 data-i18n="soc.h">Healthcare SOC Simulation with Wazuh</h3>
           <div class="desc">
-            <p>A platform that infers where a photo was taken by reading the clues inside it: signage and language, architecture, vegetation, road markings, terrain and light.</p>
-            <p>The aim is a structured OSINT workflow where each clue narrows the search area, and every conclusion stays traceable to the evidence behind it.</p>
+            <p data-i18n="soc.p1">A lab that simulates a hospital environment and detects attacks against it: Wazuh manager on Ubuntu, Windows 10 and Ubuntu agents, Sysmon telemetry, and a Kali machine for attack simulation, all on VMware.</p>
+            <p data-i18n="soc.p2">I designed 25 healthcare-oriented detection use cases and wrote custom rules for them. 12 were validated in documented testing; the rest still need validation or troubleshooting.</p>
           </div>
-          <h4 class="lbl">Approach</h4>
-          <ul class="ticks"><li>Clue extraction from the image</li><li>Weighting each clue by how specific it is</li><li>Ranking candidate regions</li><li>Privacy-conscious, ethical use of public data</li></ul>
-          <div class="links"><span>Live demo · soon</span><span>Map · soon</span><span>GitHub · soon</span></div>
+          <div style="margin-top:14px"><div class="meter"><i style="width:48%;background:var(--ok)"></i></div><p class="mono muted" style="margin-top:6px"><span class="ltr">12 / 25</span> <span data-i18n="soc.meter">validated in documented testing · 13 planned, not yet validated</span></p></div>
         </div>
-        <div class="console">
-          <div class="chead"><span>mustadil://analysis</span><span class="live">● walkthrough</span></div>
-          <div class="cbody">
-            <div class="field"><span>Sample image</span><div class="opts" id="muImg"></div></div>
-            <div class="row"><button class="btn primary sm" id="muRun">Analyze clues</button><button class="btn sm" id="muReset">Reset</button></div>
-            <div class="out" id="muOut"><span class="idle">Pick a sample scene and analyze it step by step.</span></div>
-          </div>
-          <p class="disclaim">Concept walkthrough with described sample scenes. No real photos are processed here.</p>
-        </div>
-      </div>
-    </article>
-
-    <!-- ThreatLens -->
-    <article class="project" id="p-threatlens" role="tabpanel">
-      <div class="strip"><span>CASE <b>FA-03</b></span><span>Blue Team · URL Investigation</span><span class="status s-ok">Built</span></div>
-      <div class="pbody">
-        <div>
-          <h3>ThreatLens: Blue Team Investigation Framework</h3>
-          <div class="desc">
-            <p>A tool that automates the first pass of investigating a suspicious link: it breaks the URL apart, checks the domain and its reputation, follows redirects, and produces a risk score with the reasons behind it.</p>
-            <p>It turns a repetitive triage task into a consistent report an analyst can act on.</p>
-          </div>
-          <h4 class="lbl">Checks</h4>
-          <div class="tags"><span>URL structure</span><span>Lookalike domains</span><span>Domain age</span><span>Redirect chain</span><span>Reputation</span><span>Risk score</span></div>
-          <div class="links"><span>Source code · soon</span><span>Sample report · soon</span></div>
-        </div>
-        <div class="console">
-          <div class="chead"><span>threatlens — bash</span><span class="live">● sample mode</span></div>
-          <div class="cbody">
-            <div class="field"><span>Sample link</span><div class="opts" id="tlUrl"></div></div>
-            <div class="row"><button class="btn primary sm" id="tlRun">Investigate</button></div>
-            <div class="out term" id="tlOut"><span class="p">$</span> threatlens --url &lt;pick a sample&gt;</div>
-          </div>
-          <p class="disclaim">Sample links use reserved example domains. Output is illustrative.</p>
-        </div>
-      </div>
-    </article>
-
-    <!-- ITIP -->
-    <article class="project" id="p-itip" role="tabpanel">
-      <div class="strip"><span>CASE <b>FA-04</b></span><span>Team Project · Threat Intelligence</span><span class="status s-ok">Completed</span></div>
-      <div class="pbody">
-        <div>
-          <h3>Integrated Threat Intelligence Platform</h3>
-          <div class="desc">
-            <p>A team project connecting MISP, Cortex and TheHive so an indicator of compromise moves from intelligence sharing to enrichment to an investigation case without manual copy-paste.</p>
-            <p>MISP stores and shares the indicator, Cortex runs analyzers to enrich it, and TheHive opens a case with the observables and tasks for the analyst.</p>
-          </div>
-          <h4 class="lbl">Stack</h4>
-          <div class="tags"><span>MISP</span><span>Cortex</span><span>TheHive</span><span>Analyzers</span><span>Case management</span></div>
-          <div class="links"><span>Architecture · soon</span><span>Team contributions · soon</span><span>Report · soon</span></div>
-        </div>
-        <div class="console">
-          <div class="chead"><span>itip://ioc-pipeline</span><span class="live">● workflow demo</span></div>
-          <div class="cbody">
-            <div class="field"><span>Pick an IOC</span><div class="opts" id="ioIoc"></div></div>
-            <div class="row"><button class="btn primary sm" id="ioRun">Send through pipeline</button></div>
-            <div class="flow" id="ioFlow">
-              <div><b>MISP</b>Event created</div><div><b>Cortex</b>Enrichment</div><div><b>Verdict</b>Scored</div><div><b>TheHive</b>Case opened</div>
-            </div>
-            <div class="out" id="ioOut"><span class="idle">Pick an indicator and watch it move between the tools.</span></div>
-          </div>
-          <p class="disclaim">Documentation-range IP, example domain and a dummy hash. Enrichment results are illustrative.</p>
-        </div>
-      </div>
-    </article>
-
-    <!-- Healthcare SOC -->
-    <article class="project" id="p-soc" role="tabpanel">
-      <div class="strip"><span>CASE <b>FA-05</b></span><span>SOC · Detection Engineering · Wazuh</span><span><b>2026</b></span><span class="status s-part">12 of 25 use cases validated</span></div>
-      <div class="pbody">
-        <div>
-          <h3>Healthcare SOC Simulation with Wazuh</h3>
-          <div class="desc">
-            <p>A lab that simulates a hospital environment and detects attacks against it: Wazuh manager on Ubuntu, Windows 10 and Ubuntu agents, Sysmon telemetry, and a Kali machine for attack simulation, all on VMware.</p>
-            <p>I designed 25 healthcare-oriented detection use cases and wrote custom rules for them. 12 were validated in documented testing; the rest still need validation or troubleshooting.</p>
-          </div>
-          <div style="margin-top:14px"><div class="meter"><i style="width:48%;background:var(--ok)"></i></div><p class="mono muted" style="margin-top:6px">12 / 25 validated</p></div>
-          <h4 class="lbl">Also configured</h4>
-          <div class="tags"><span>File Integrity Monitoring</span><span>VirusTotal integration</span><span>Active Response</span><span>Sysmon</span></div>
-        </div>
-        <div class="console">
+        <div class="console ltr">
           <div class="chead"><span>wazuh://healthcare-lab</span><span class="live">● simulation</span></div>
           <div class="cbody">
             <div class="field"><span>Choose an attack scenario</span><div class="opts" id="hsAtk"></div></div>
@@ -428,162 +131,98 @@ footer em{font-family:var(--display);font-style:normal;color:var(--ink)}
   </div>
 </section>
 
-<!-- 02 CASE FILES -->
+<!-- CASE FILES -->
 <section class="block" id="cases">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>02</b> / case files</div><div><h2>Investigation archive</h2><p>Practical investigations from the Tuwaiq bootcamp and university work. Filter by discipline and open any case. Full evidence and reports are being added case by case.</p></div></div>
+    <div class="sec-head"><div class="idx"><b>03</b> / <span data-i18n="idx.cases">case files</span></div><div><h2 data-i18n="cases.h">Investigation archive</h2><p data-i18n="cases.p">Practical investigations from the Tuwaiq bootcamp and university work, carried out in training labs, not official investigations of real cases. Each case gets its own interactive page once its original report has been reviewed.</p></div></div>
     <div class="filters" id="caseFilters"></div>
-    <div class="panel" style="margin-bottom:20px;display:grid;gap:10px">
-      <h3 style="margin:0">Drone Forensics</h3>
-      <p style="color:var(--soft);font-size:.92rem">Beyond the lab cases shown here, I have hands-on experience analyzing data from real flights within Saudi Arabia: reconstructing flight paths and analyzing the related digital evidence. Some of this work is not available to show, to protect confidentiality.</p>
-      <p dir="rtl" lang="ar" style="color:var(--soft);font-size:.92rem">إلى جانب القضايا المختبرية المعروضة هنا، لدي خبرة عملية في تحليل بيانات رحلات حقيقية داخل المملكة العربية السعودية، وإعادة بناء مسارات الطيران وتحليل الأدلة الرقمية المرتبطة بها. بعض هذه الأعمال غير متاح للعرض حفاظًا على السرية.</p>
-    </div>
+    <p class="banner" id="droneNote" style="margin-bottom:18px;flex-direction:column;gap:4px"></p>
     <div class="grid" id="caseGrid"></div>
   </div>
 </section>
 
-<!-- 03 MALWARE LAB -->
+<!-- MALWARE LAB -->
 <section class="block" id="malware">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>03</b> / malware lab</div><div><h2>Malware analysis &amp; reverse engineering</h2></div></div>
-    <div class="grid" id="mwGrid" style="margin-bottom:34px"></div>
-
-    <div class="panel">
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px"><h3 style="margin:0">Remcos RAT: PE section explorer</h3><span class="mono muted">Shannon entropy, 0 to 8 · from my analysis</span></div>
-      <div class="pe">
-        <div>
-          <div id="peList" role="group" aria-label="PE sections"></div>
-          <div class="scale" aria-hidden="true"><span>0</span><span>4</span><span>8</span></div>
-        </div>
-        <div class="out" id="peOut" style="background:var(--well)"></div>
-      </div>
-    </div>
+    <div class="sec-head"><div class="idx"><b>04</b> / <span data-i18n="idx.malware">malware lab</span></div><div><h2 data-i18n="mw.h">Malware analysis &amp; reverse engineering</h2></div></div>
+    <div class="grid" id="mwGrid"></div>
   </div>
 </section>
 
-<!-- 04 SOC -->
+<!-- SOC -->
 <section class="block" id="soc">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>04</b> / soc</div><div><h2>SOC &amp; detection engineering</h2></div></div>
-    <div class="tbl" style="margin-bottom:28px">
-      <table>
-        <thead><tr><th>Lab / capability</th><th>What it shows</th></tr></thead>
-        <tbody>
-          <tr><td>Healthcare Wazuh Lab</td><td>Attack simulations against a hospital-like environment (try it in Projects)</td></tr>
-          <tr><td>Wazuh Custom Rules</td><td>A library of detection rules, each with its purpose and test result</td></tr>
-          <tr><td>Sysmon Integration</td><td>Windows telemetry feeding detections and alerts</td></tr>
-          <tr><td>VirusTotal Integration</td><td>Hash lookups for files flagged by FIM</td></tr>
-          <tr><td>File Integrity Monitoring</td><td>Tracking changes to sensitive files</td></tr>
-          <tr><td>Active Response</td><td>Blocking an attacking source automatically (blacklist-based)</td></tr>
-          <tr><td>Ransomware Detection</td><td>Catching mass file changes</td></tr>
-          <tr><td>Windows &amp; Ubuntu Monitoring</td><td>Agents on both platforms reporting to one manager</td></tr>
-          <tr><td>Splunk</td><td>Log monitoring and alert investigation during cooperative training</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <div class="sec-head"><div class="idx"><b>05</b> / <span data-i18n="idx.soc">soc</span></div><div><h2 data-i18n="socs.h">SOC &amp; detection engineering</h2></div></div>
+    <div class="tbl" style="margin-bottom:28px"><table><thead><tr><th data-i18n="socs.c1">Lab / capability</th><th data-i18n="socs.c2">What it shows</th></tr></thead><tbody id="socRows"></tbody></table></div>
     <div class="panel">
-      <h3>Detection use-case library</h3>
-      <p class="muted" style="font-size:.9rem;margin-bottom:14px">Use cases from the 25-case healthcare library. The rule source, purpose and test result for each one will be published here so you can read and copy them.</p>
-      <div class="filters" id="ucFilters"></div>
+      <h3 data-i18n="uc.h">Detection use-case library</h3>
+      <p class="muted" style="font-size:.9rem;margin-bottom:14px" data-i18n="uc.p">Use cases from the 25-case healthcare library. Rule source, ATT&amp;CK mapping and test result for each one will be added from the original report.</p>
       <div class="grid" id="ucGrid"></div>
     </div>
   </div>
 </section>
 
-<!-- 05 CTI -->
+<!-- CTI -->
 <section class="block" id="cti">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>05</b> / threat intelligence</div><div><h2>Threat intelligence</h2><p>Click through the Cyber Kill Chain to see what an attacker does at each stage, what a defender can watch for, and how it maps to MITRE ATT&amp;CK.</p></div></div>
-    <div class="kc" id="kc" role="group" aria-label="Cyber Kill Chain stages"></div>
+    <div class="sec-head"><div class="idx"><b>06</b> / <span data-i18n="idx.cti">threat intelligence</span></div><div><h2 data-i18n="cti.h">Threat intelligence</h2><p data-i18n="cti.p">Click through the Cyber Kill Chain to see what an attacker does at each stage and what a defender can watch for.</p></div></div>
+    <div class="kc" id="kc" role="group" aria-label="Cyber Kill Chain"></div>
     <div class="kcd" id="kcd"></div>
-
-    <div class="two" style="margin-top:28px">
-      <div class="panel">
-        <h3>Intelligence work</h3>
-        <ul class="ticks">
-          <li>Cyber Kill Chain analysis</li>
-          <li>MITRE ATT&amp;CK mapping and Navigator layers</li>
-          <li>APT28 vs APT29 comparison</li>
-          <li>Internal threat actor scenario</li>
-          <li>IOC extraction and enrichment</li>
-          <li>ALPHV/BlackCat ransomware threat profile</li>
-          <li>MISP + TheHive + Cortex platform (see Projects)</li>
-          <li>ThreatLens link triage (see Projects)</li>
-        </ul>
-      </div>
-      <div class="panel">
-        <h3>Workflow</h3>
-        <ol style="margin:0;padding-left:20px;color:var(--soft);display:grid;gap:6px;font-size:.92rem">
-          <li>Review threat reporting and campaign background</li>
-          <li>Profile the actor: objectives, sectors, tradecraft</li>
-          <li>Extract IOCs: IPs, domains, hashes</li>
-          <li>Enrich with VirusTotal and intel platforms</li>
-          <li>Map behavior to ATT&amp;CK techniques</li>
-          <li>Write SOC-ready detection and response recommendations</li>
-        </ol>
-      </div>
+    <div class="panel" style="margin-top:28px">
+      <h3 data-i18n="cti.work">Intelligence work</h3>
+      <ul class="ticks" id="ctiList"></ul>
     </div>
   </div>
 </section>
 
-<!-- 06 EXPERIENCE -->
+<!-- EXPERIENCE -->
 <section class="block" id="experience">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>06</b> / experience</div><div><h2>Ministry of Hajj and Umrah</h2><p>Cybersecurity Cooperative Trainee, Information Security Department · March to June 2025. Grouped by domain. No internal screenshots or documents are published.</p></div></div>
-    <div class="tbl">
-      <table>
-        <thead><tr><th>Domain</th><th>Experience</th></tr></thead>
-        <tbody>
-          <tr><td>SOC</td><td>Splunk, security event monitoring, multi-tier SOC workflows, incident escalation</td></tr>
-          <tr><td>GRC</td><td>NCA ECC, CSCC, DCC, OSMAC; ISO/IEC 27001 practices; control assessment and risk documentation</td></tr>
-          <tr><td>Vulnerability Management</td><td>Tenable and Nessus; CVSS-based prioritization; remediation tracking and risk acceptance</td></tr>
-          <tr><td>Threat Intelligence</td><td>Recorded Future; indicator context and organizational relevance</td></tr>
-          <tr><td>Penetration Testing</td><td>Gray-box testing</td></tr>
-          <tr><td>Incident Response</td><td>Ransomware and power-outage exercises; recovery and coordination procedures</td></tr>
-          <tr><td>Infrastructure Security</td><td>Firewalls, VLAN segmentation, data center security; DDoS protection with Cloudflare</td></tr>
-          <tr><td>Compliance Platforms</td><td>Easy Compliance, Haseen, VulSync</td></tr>
-          <tr><td>Nusuk</td><td>Compliance activities, evidence collection and security assessment</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <div class="sec-head"><div class="idx"><b>07</b> / <span data-i18n="idx.exp">experience</span></div><div><h2 data-i18n="exp.h">Ministry of Hajj and Umrah</h2><p data-i18n="exp.p">Cybersecurity Cooperative Trainee, Information Security Department · 2 March to 26 June 2025. Grouped by domain. No internal screenshots or documents are published.</p></div></div>
+    <div class="tbl"><table><thead><tr><th data-i18n="exp.c1">Domain</th><th data-i18n="exp.c2">Experience</th></tr></thead><tbody id="expRows"></tbody></table></div>
   </div>
 </section>
 
-<!-- 07 EDUCATION -->
+<!-- EDUCATION -->
 <section class="block" id="education">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>07</b> / education</div><div><h2>Education &amp; training</h2></div></div>
+    <div class="sec-head"><div class="idx"><b>08</b> / <span data-i18n="idx.edu">education</span></div><div><h2 data-i18n="edu.h">Education &amp; training</h2></div></div>
     <div class="two">
       <div class="tl">
-        <article><div class="when">2022 → 2026</div><h3>Umm Al-Qura University</h3><p>B.Sc. in Cybersecurity</p><div class="big">3.95 <span class="muted" style="font-size:1rem;font-weight:400">/ 4.00 · First-Class Honors</span></div></article>
-        <article><div class="when">MAR → JUN 2025</div><h3>Ministry of Hajj and Umrah</h3><p>Cooperative training, Information Security Department</p></article>
-        <article><div class="when">40 HOURS</div><h3>KAUST Academy</h3><p>Advanced Cybersecurity Program, with the National Cybersecurity Authority</p></article>
-        <article><div class="when">2026</div><h3>Tuwaiq Academy</h3><p>Advanced Cybercrime and Digital Forensics Bootcamp</p></article>
+        <article><div class="when ltr">2022 → 2026</div><h3 data-i18n="edu.uqu">Umm Al-Qura University</h3><p data-i18n="edu.uqup">B.Sc. in Cybersecurity</p><div class="big"><span class="ltr">3.95</span> <span class="muted" style="font-size:1rem;font-weight:400" data-i18n="edu.honors">/ 4.00 · First-Class Honors</span></div></article>
+        <article><div class="when" data-i18n="edu.mohdate">2 MAR → 26 JUN 2025</div><h3 data-i18n="edu.moh">Ministry of Hajj and Umrah</h3><p data-i18n="edu.mohp">Cooperative training, Information Security Department</p></article>
+        <article><div class="when" data-i18n="edu.kaustdate">40 HOURS</div><h3 data-i18n="edu.kaust">KAUST Academy</h3><p data-i18n="edu.kaustp">Advanced Cybersecurity Program</p></article>
+        <article><div class="when ltr">2026</div><h3 data-i18n="edu.tuwaiq">Tuwaiq Academy</h3><p data-i18n="edu.tuwaiqp">Advanced Cybercrime and Digital Forensics Bootcamp</p></article>
       </div>
       <div class="panel">
-        <h3>Tuwaiq bootcamp tracks</h3>
-        <div class="tags" style="margin-bottom:16px"><span>Digital Forensics</span><span>SOC</span><span>Threat Intelligence</span><span>Malware Analysis</span><span>Reverse Engineering</span></div>
-        <p class="muted" style="font-size:.9rem">Drone, computer, mobile, memory and network forensics; static and dynamic malware analysis; reverse engineering challenges; threat intelligence and detection labs. Most of the case files and malware lab entries on this page come from this bootcamp.</p>
-        <h4 class="lbl">Certifications &amp; achievements</h4>
+        <h3 data-i18n="cert.h">Certifications &amp; achievements</h3>
         <div class="grid" id="certGrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 09 ARSENAL -->
+<!-- ARSENAL -->
 <section class="block" id="arsenal">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>08</b> / arsenal</div><div><h2>Technical arsenal</h2><p>Click a tool to see where I used it.</p></div></div>
+    <div class="sec-head"><div class="idx"><b>09</b> / <span data-i18n="idx.ars">skills</span></div><div><h2 data-i18n="ars.h">Technical arsenal</h2><p data-i18n="ars.p">Click a tool to see how I used it and where it appears on this site.</p></div></div>
     <div class="ars" id="ars"></div>
-    <div class="toolout" id="toolOut" aria-live="polite"><span class="muted">Pick a tool above.</span></div>
+    <div class="toolout" id="toolOut" aria-live="polite"></div>
+    <div class="panel" style="margin-top:18px">
+      <h3 data-i18n="stack.h">Project tech stack</h3>
+      <p style="color:var(--soft);font-size:.9rem;margin:4px 0 12px" data-i18n="stack.p">Technologies used to build team projects. Listed per project, separately from the personal skills above.</p>
+      <div style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:10px 16px;align-items:center">
+        <a href="projects/cybertwin/index.html#architecture" style="font-family:var(--display);font-weight:600">CyberTwin</a>
+        <div class="tags ltr" style="margin:0"><span>Home Assistant</span><span>MQTT</span><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>Docker</span></div>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- 10 REPORTS -->
+<!-- REPORTS -->
 <section class="block" id="reports">
   <div class="wrap">
-    <div class="sec-head"><div class="idx"><b>09</b> / reports</div><div><h2>Technical report library</h2><p>Each report will get Preview and Download as the PDFs are published.</p></div></div>
+    <div class="sec-head"><div class="idx"><b>10</b> / <span data-i18n="idx.rep">reports</span></div><div><h2 data-i18n="rep.h">Technical report library</h2><p data-i18n="rep.p">Reports are published here after review, with preview and download.</p></div></div>
     <div class="filters" id="repFilters"></div>
     <div class="grid" id="repGrid"></div>
   </div>
@@ -592,19 +231,19 @@ footer em{font-family:var(--display);font-style:normal;color:var(--ink)}
 <!-- CONTACT -->
 <section class="contact" id="contact">
   <div class="wrap">
-    <div class="eyebrow">Let's connect</div>
-    <h2>Looking for a Blue Team analyst who reads the evidence?</h2>
-    <p class="lede">I am seeking roles in SOC analysis, digital forensics, incident response, threat intelligence and junior malware analysis, including opportunities in Riyadh.</p>
+    <div class="eyebrow" data-i18n="c.eyebrow">Let's connect</div>
+    <h2 data-i18n="c.h">Looking for a Blue Team analyst who reads the evidence?</h2>
+    <p class="lede" data-i18n="c.p">I am seeking roles in SOC analysis, digital forensics, incident response, threat intelligence and junior malware analysis, including opportunities in Riyadh.</p>
     <dl class="clist">
-      <div><dt>LOCATION</dt><dd>Saudi Arabia</dd></div>
-      <div><dt>LINKEDIN</dt><dd><a href="https://www.linkedin.com/in/fatmah-al-husieen-b25098274/" target="_blank" rel="noopener">fatmah-al-husieen</a></dd></div>
-      <div><dt>GITHUB</dt><dd><a href="https://github.com/Fatomhu" target="_blank" rel="noopener">github.com/Fatomhu</a></dd></div>
+      <div><dt data-i18n="c.loc">LOCATION</dt><dd data-i18n="f.basedv">Saudi Arabia</dd></div>
+      <div><dt>LINKEDIN</dt><dd class="ltr"><a href="https://www.linkedin.com/in/fatmah-al-husieen-b25098274/" target="_blank" rel="noopener">fatmah-al-husieen</a></dd></div>
+      <div><dt>GITHUB</dt><dd class="ltr"><a href="https://github.com/Fatomhu" target="_blank" rel="noopener">github.com/Fatomhu</a></dd></div>
     </dl>
   </div>
 </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 Fatmah Alhusieen · Cybersecurity Portfolio</span><em>Turning curiosity into investigation, and investigation into stronger security.</em></div></footer>
+<footer><div class="wrap"><span data-i18n="foot.c">© 2026 Fatmah Alhusieen · Cybersecurity Portfolio</span><em data-i18n="foot.q">Turning curiosity into investigation, and investigation into stronger security.</em></div></footer>
 
 <dialog id="dlg" aria-labelledby="dlgTitle">
   <div class="mhead"><div><div class="mono" id="dlgCat" style="color:var(--tag)"></div><h3 id="dlgTitle"></h3></div><button class="x" id="dlgClose" aria-label="Close">✕</button></div>
@@ -612,226 +251,160 @@ footer em{font-family:var(--display);font-style:normal;color:var(--ink)}
 </dialog>
 
 <script>
+window.I18N={ar:{
+ 'nav.about':'نبذة','nav.projects':'المشاريع','nav.cases':'التحقيقات','nav.malware':'مختبر البرمجيات الخبيثة','nav.soc':'مركز العمليات','nav.cti':'استخبارات التهديدات','nav.exp':'الخبرة','nav.edu':'التعليم','nav.ars':'المهارات','nav.rep':'التقارير','nav.contact':'تواصل',
+ 'hero.eyebrow':'بورتفوليو تفاعلي في الأمن السيبراني · السعودية','hero.name':'فاطمة الحسين','hero.role':'خريجة أمن سيبراني · مركز العمليات الأمنية، التحقيق الجنائي الرقمي واستخبارات التهديدات',
+ 'hero.lede':'استكشف مشاريعي، وافتح ملفات تحقيقاتي، وتابع طريقة تفكيري في قراءة الأدلة. بُني هذا الموقع من أعمالي في جامعة أم القرى، والتدريب التعاوني في وزارة الحج والعمرة، وأكاديمية كاوست، ومعسكر أكاديمية طويق المتقدم في الجرائم السيبرانية والتحقيق الجنائي الرقمي.',
+ 'hero.cta1':'جرّب محاكاة CyberTwin','hero.cta2':'تصفّح التحقيقات',
+ 'stat.gpa':'المعدل من 4.00 · مرتبة الشرف الأولى','stat.kaust':'تدريب متقدم في الأمن السيبراني، أكاديمية كاوست','stat.devices':'جهاز منزل ذكي في CyberTwin','stat.wazuh':'حالة كشف تم التحقق منها في Wazuh',
+ 'hero.quote':'اكتشاف التنبيه هو البداية، أما فهم القصة خلف الأدلة فهو جوهر العمل.',
+ 'idx.about':'نبذة','about.h':'نبذة عني',
+ 'about.p1':'أنا خريجة أمن سيبراني من جامعة أم القرى في المملكة العربية السعودية. تشكّل مساري من اهتمام عميق بكيفية حدوث الهجمات السيبرانية، وكيف يمكن اكتشافها، وكيف تُستخدم الأدلة الرقمية في التحقيق فيها.',
+ 'about.p2':'خلال تدريبي التعاوني في وزارة الحج والعمرة، اطّلعت على العمليات الأمنية في بيئة مؤسسية: سير عمل مركز العمليات الأمنية، وإدارة الثغرات، واستخبارات التهديدات، والامتثال، وإدارة المخاطر، والاستجابة للحوادث. ولتعميق مهاراتي في التحقيق، التحقت بمعسكر أكاديمية طويق المتقدم في الجرائم السيبرانية والتحقيق الجنائي الرقمي، وعملت على أدلة من أنظمة Windows وLinux والأجهزة المحمولة والذاكرة وحركة الشبكة.',
+ 'about.p3':'تشمل أعمالي العملية تحليل نشاط الشبكة المشبوه، والتحقيق في آثار البرمجيات الخبيثة، وتطوير حالات كشف في Wazuh، وفحص الأدلة الرقمية، وربط سلوك المهاجمين بإطار MITRE ATT&amp;CK. أطمح إلى العمل ضمن فريق دفاعي (Blue Team) أسهم فيه في تحسين اكتشاف التهديدات ودعم التحقيق في الحوادث وتعزيز الوضع الأمني للمؤسسات.',
+ 'about.p4':'اكتشاف التنبيهات هو البداية، أما فهم القصة خلف الأدلة فهو جوهر العمل.',
+ 'f.degree':'الدرجة','f.degreev':'بكالوريوس الأمن السيبراني','f.uni':'الجامعة','f.univ':'جامعة أم القرى','f.gpa':'المعدل','f.dist':'التقدير','f.distv':'مرتبة الشرف الأولى','f.focus':'التخصص','f.based':'المقر','f.basedv':'المملكة العربية السعودية','f.open':'متاحة لـ','f.openv':'فرص العمل بما فيها الرياض',
+ 'idx.projects':'المشاريع','proj.h':'المشاريع والمختبرات الدفاعية','proj.p':'لكل مشروع صفحة مستقلة بتجربة تناسب طبيعته. تُضاف الصفحات تباعًا بعد مراجعة المواد الأصلية لكل مشروع.',
+ 'proj.ct.tag':'مشروع التخرج · أمن إنترنت الأشياء · التوأم الرقمي','proj.ct.p':'توأم رقمي أمني لمنزل ذكي يراقب أجهزة إنترنت الأشياء، ويكتشف التهديدات، ويعرض كل حدث داخل نموذج رقمي حي. جرّب خمسة سيناريوهات هجوم في محاكاة تفاعلية مستوحاة من المشروع.','proj.ct.cta':'افتح المحاكاة ←',
+ 'soc.meter':'تم التحقق منها في الاختبارات الموثقة · 13 مخطط لها ولم يتم التحقق منها بعد','soc.h':'محاكاة مركز عمليات أمنية لمستشفى باستخدام Wazuh','soc.p1':'مختبر يحاكي بيئة مستشفى ويكتشف الهجمات عليها: مدير Wazuh على Ubuntu، ووكلاء على Windows 10 وUbuntu، وبيانات Sysmon، وجهاز Kali لمحاكاة الهجمات، وجميعها على VMware.','soc.p2':'صممت 25 حالة كشف موجهة لبيئة الرعاية الصحية وكتبت لها قواعد مخصصة. تم التحقق من 12 حالة في الاختبارات الموثقة، والبقية تحتاج إلى تحقق أو معالجة إضافية.',
+ 'idx.cases':'التحقيقات','cases.h':'أرشيف التحقيقات','cases.p':'تحقيقات عملية من معسكر طويق والدراسة الجامعية، أُجريت في مختبرات تدريبية وليست تحقيقات رسمية في قضايا حقيقية. تحصل كل قضية على صفحة تفاعلية خاصة بعد مراجعة تقريرها الأصلي.',
+ 'idx.malware':'مختبر البرمجيات الخبيثة','mw.h':'تحليل البرمجيات الخبيثة والهندسة العكسية',
+ 'idx.soc':'مركز العمليات','socs.h':'مركز العمليات الأمنية وهندسة الكشف','socs.c1':'المختبر / القدرة','socs.c2':'ماذا يوضح',
+ 'uc.h':'مكتبة حالات الكشف','uc.p':'حالات من مكتبة الرعاية الصحية المكونة من 25 حالة. ستُضاف القاعدة وربطها بـ ATT&amp;CK ونتيجة اختبارها من التقرير الأصلي.',
+ 'idx.cti':'استخبارات التهديدات','cti.h':'استخبارات التهديدات','cti.p':'تنقّل بين مراحل سلسلة الهجوم السيبراني لترى ما يفعله المهاجم في كل مرحلة وما يمكن للمدافع مراقبته.','cti.work':'أعمال الاستخبارات',
+ 'idx.exp':'الخبرة','exp.h':'وزارة الحج والعمرة','exp.p':'متدربة تعاونية في الأمن السيبراني، إدارة أمن المعلومات · من 2 مارس إلى 26 يونيو 2025. مصنفة حسب المجال، ولا تُنشر أي لقطات أو مستندات داخلية.','exp.c1':'المجال','exp.c2':'الخبرة',
+ 'idx.edu':'التعليم','edu.h':'التعليم والتدريب','edu.uqu':'جامعة أم القرى','edu.uqup':'بكالوريوس الأمن السيبراني','edu.honors':'من 4.00 · مرتبة الشرف الأولى','edu.mohdate':'2 مارس ← 26 يونيو 2025','edu.moh':'وزارة الحج والعمرة','edu.mohp':'تدريب تعاوني، إدارة أمن المعلومات','edu.kaustdate':'40 ساعة','edu.kaust':'أكاديمية كاوست','edu.kaustp':'برنامج الأمن السيبراني المتقدم','edu.tuwaiq':'أكاديمية طويق','edu.tuwaiqp':'المعسكر المتقدم في الجرائم السيبرانية والتحقيق الجنائي الرقمي','cert.h':'الشهادات والإنجازات',
+ 'idx.ars':'المهارات','ars.h':'الأدوات والمهارات التقنية','ars.p':'اضغط على أي أداة لترى طبيعة استخدامي لها وأين تظهر في الموقع.','stack.h':'التقنيات المستخدمة في المشاريع','stack.p':'تقنيات بُنيت بها المشاريع الجماعية، معروضة لكل مشروع على حدة ومنفصلة عن المهارات الشخصية أعلاه.',
+ 'idx.rep':'التقارير','rep.h':'مكتبة التقارير التقنية','rep.p':'تُنشر التقارير هنا بعد مراجعتها، مع إمكانية الاستعراض والتحميل.',
+ 'c.eyebrow':'لنتواصل','c.h':'تبحث عن محللة في الفريق الدفاعي تقرأ الأدلة جيدًا؟','c.p':'أبحث عن فرص في تحليل مركز العمليات الأمنية، والتحقيق الجنائي الرقمي، والاستجابة للحوادث، واستخبارات التهديدات، وتحليل البرمجيات الخبيثة على مستوى مبتدئ، بما في ذلك الفرص في الرياض.','c.loc':'الموقع',
+ 'foot.c':'© 2026 فاطمة الحسين · بورتفوليو الأمن السيبراني','foot.q':'من الفضول إلى التحقيق، ومن التحقيق إلى أمن أقوى.',
+ /* dynamic */
+ 'pending':'قيد الإضافة من التقرير الأصلي','interactive':'ملف تحقيق تفاعلي','soon':'الصفحة قيد الإعداد','all':'الكل','open':'افتح ←','close':'إغلاق','pickTool':'اختر أداة من الأعلى.','usedIn':'تظهر في:','noLinks':'ستُضاف الروابط بعد مراجعة المشاريع والتحقيقات المرتبطة.','earned':'تم الحصول عليها','inprog':'قيد الدراسة','publishing':'يُنشر بعد المراجعة','preview':'استعراض','download':'تحميل','attacker':'المهاجم','defender':'منظور المدافع'
+}};
+</script>
+<script>
 const $=s=>document.querySelector(s);
 const el=(t,a={},h='')=>{const e=document.createElement(t);for(const k in a){k==='class'?e.className=a[k]:e.setAttribute(k,a[k])}e.innerHTML=h;return e};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L=o=>typeof o==='string'?o:(window.LANG==='ar'&&o.ar?o.ar:o.en);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const P=()=>'<span class="pending">'+t('pending','Being added from the original report')+'</span>';
 
-/* ---------- option groups ---------- */
-function optGroup(container,items,onPick){
-  const root=$(container);let cur=items[0].id;
+/* modal */
+const dlg=$('#dlg');
+function openDlg(cat,title,rows){$('#dlgCat').textContent=cat;$('#dlgTitle').textContent=title;const b=$('#dlgBody');b.innerHTML='';
+  rows.forEach(([k,v])=>b.appendChild(el('div',{class:'msec'},'<b>'+esc(k)+'</b><span>'+v+'</span>')));dlg.showModal?dlg.showModal():dlg.setAttribute('open','')}
+$('#dlgClose').onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+function filterBar(sel,cats,count,render,label){const r=$(sel);r.innerHTML='';let cur=cats[0];
+  cats.forEach((c,i)=>{const b=el('button',{type:'button','aria-pressed':i===0?'true':'false'},esc(label?label(c):c)+'<span class="count">'+count(c)+'</span>');
+  b.onclick=()=>{cur=c;r.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');render(c)};r.appendChild(b)});render(cur)}
+
+/* other projects, described only with your one-line summaries */
+const soon=[
+ ['Mustadil — مستدل',{en:'Geolocating images by analyzing the clues inside them. In development.',ar:'الاستدلال على المواقع الجغرافية من الصور وتحليل القرائن. قيد التطوير.'},'dev'],
+ ['Baseer — بصير',{en:'Detecting phishing through QR codes and analyzing the links behind them.',ar:'اكتشاف التصيد الاحتيالي عبر رموز QR وتحليل الروابط.'}],
+ ['Digital Signature System',{en:'Digital signing and verifying document integrity.',ar:'التوقيع الرقمي والتحقق من سلامة المستندات.'}],
+ ['ThreatLens',{en:'Automating the investigation of suspicious links with VirusTotal.',ar:'أتمتة التحقيق في الروابط المشبوهة وتحليلها باستخدام VirusTotal.'}],
+ ['Integrated Threat Intelligence Platform',{en:'A threat intelligence workflow built around MISP, TheHive and Cortex. What was integrated, and how far, will be described from the project report.',ar:'سير عمل لاستخبارات التهديدات مبني على MISP وTheHive وCortex. سيُوضَّح ما تم دمجه وإلى أي مدى من تقرير المشروع.'}],
+ ['Wazuh Custom Detection Rules & Active Response',{en:'Custom detection rules and automated response in Wazuh.',ar:'قواعد كشف مخصصة واستجابة آلية في Wazuh.'}]
+];
+function renderSoon(){const g=$('#soonProjects');g.innerHTML='';soon.forEach(s=>g.appendChild(el('div',{class:'card soon'},'<div class="cat"'+(s[2]==='dev'?' style="color:var(--plan)"':'')+'>'+(s[2]==='dev'?L({en:'IN DEVELOPMENT',ar:'قيد التطوير'}):t('soon','Page in preparation').toUpperCase())+'</div><h3 class="ltr" style="text-align:inherit">'+esc(s[0])+'</h3><p>'+esc(L(s[1]))+'</p>')))}
+
+/* Healthcare SOC demo */
+function optGroup(container,items){const root=$(container);let cur=items[0].id;
   items.forEach(it=>{const b=el('button',{class:'opt','aria-pressed':it.id===cur?'true':'false',type:'button'},esc(it.label));
-    b.onclick=()=>{cur=it.id;root.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');onPick&&onPick(it.id)};root.appendChild(b)});
-  return ()=>cur;
-}
-
-/* ---------- project tabs ---------- */
-const projects=[['p-cybertwin','CyberTwin'],['p-mustadil','Mustadil'],['p-threatlens','ThreatLens'],['p-itip','Threat Intel Platform'],['p-soc','Healthcare SOC']];
-const tabs=$('#ptabs');
-function showProject(id){projects.forEach(([pid])=>{$('#'+pid).classList.toggle('on',pid===id);tabs.querySelector('[data-p="'+pid+'"]').setAttribute('aria-selected',pid===id?'true':'false')})}
-projects.forEach(([id,label])=>{const b=el('button',{class:'ptab',role:'tab','data-p':id,type:'button'},label);b.onclick=()=>showProject(id);tabs.appendChild(b)});
-showProject('p-cybertwin');
-
-/* ---------- CyberTwin ---------- */
-const ctDevices=[{id:'lock',label:'Smart lock'},{id:'cam',label:'IP camera'},{id:'thermo',label:'Thermostat'},{id:'plug',label:'Smart plug'},{id:'hub',label:'Home hub'}];
-const ctAttacks={
-  access:{label:'Unauthorized access',sev:'high',sig:'Repeated failed auth followed by a successful login from an unknown client',ev:['auth.fail ×14 from 192.168.1.77','auth.success from new client id','state change outside schedule'],resp:'Lock the account, rotate device credentials, review which client paired.'},
-  dos:{label:'DoS / DDoS',sev:'high',sig:'Message rate far above baseline and device heartbeat lost',ev:['mqtt.publish rate 40× baseline','heartbeat missed ×3','device marked unreachable in twin'],resp:'Rate-limit the source at the broker and isolate the noisy client.'},
-  spoof:{label:'Device spoofing',sev:'med',sig:'Same device identity reported from two network addresses',ev:['device id seen on 2 MAC addresses','telemetry values inconsistent with twin state','duplicate session on broker'],resp:'Revoke the duplicate session and re-enroll the device with a fresh key.'},
-  eaves:{label:'Network eavesdropping',sev:'med',sig:'Unencrypted traffic and an unexpected host listening on the segment',ev:['plaintext MQTT on port 1883','new host in promiscuous mode','ARP table change on gateway'],resp:'Enforce TLS on the broker and move IoT devices to their own VLAN.'},
-  fw:{label:'Firmware compromise',sev:'high',sig:'Firmware hash differs from the known-good baseline',ev:['firmware hash mismatch vs baseline','new outbound connection after reboot','unknown process reported by agent'],resp:'Quarantine the device, reflash known-good firmware, investigate the update path.'}
-};
-const ctDev=optGroup('#ctDev',ctDevices);
-const ctAtk=optGroup('#ctAtk',Object.entries(ctAttacks).map(([id,a])=>({id,label:a.label})));
-let ctBusy=false;
-$('#ctRun').onclick=async()=>{if(ctBusy)return;ctBusy=true;
-  const d=ctDevices.find(x=>x.id===ctDev()),a=ctAttacks[ctAtk()],out=$('#ctOut');
-  out.innerHTML='<div class="log" id="ctLog"></div>';const log=$('#ctLog');
-  const lines=['twin: replaying scenario on '+d.label.toLowerCase(),...a.ev];
-  for(let i=0;i<lines.length;i++){log.appendChild(el('div',{},'<span class="t">t+'+(i*2)+'s</span>  '+esc(lines[i])));await sleep(420)}
-  const box=el('div',{style:'margin-top:12px;border-top:1px solid var(--line);padding-top:12px'},
-   '<div class="alert-h"><b>● Security event on '+esc(d.label)+'</b><span class="sev '+a.sev+'">'+(a.sev==='high'?'High':'Medium')+'</span></div>'+
-   '<dl class="kv"><dt>Scenario</dt><dd>'+esc(a.label)+'</dd><dt>Detected by</dt><dd>'+esc(a.sig)+'</dd><dt>Twin view</dt><dd>Device highlighted, event saved for replay</dd><dt>Response</dt><dd>'+esc(a.resp)+'</dd></dl>');
-  out.appendChild(box);ctBusy=false};
-$('#ctReset').onclick=()=>{$('#ctOut').innerHTML='<span class="idle">Choose a device and a scenario, then run it.</span>'};
-
-/* ---------- Mustadil ---------- */
-const muScenes={
-  coast:{label:'Coastal street',desc:'A seaside road with palm trees, white low-rise buildings and Arabic shop signs.',clues:[['Language','Arabic signage','Narrows to Arabic-speaking regions'],['Vegetation','Date palms along the road','Hot, arid-to-coastal climate'],['Architecture','White low-rise blocks with flat roofs','Common across the Gulf and Red Sea coasts'],['Terrain','Sea at road level, no mountains in view','Flat coastal plain']],res:[['Red Sea coast (e.g. Jeddah corniche area)',62],['Arabian Gulf coast (e.g. Dammam / Khobar)',28],['Other Gulf coastline',10]]},
-  mount:{label:'Mountain road',desc:'A winding road through green terraced hills, fog in the distance, stone houses.',clues:[['Terrain','Terraced green slopes','High-altitude farming'],['Weather','Low cloud and fog','Elevation with seasonal moisture'],['Architecture','Stone houses with small windows','Traditional highland building style'],['Road','Hairpin bends with guard rails','Steep escarpment']],res:[['Asir highlands',58],['Al-Baha highlands',30],['Other southwestern highlands',12]]},
-  desert:{label:'Desert highway',desc:'A straight highway through red sand dunes, a green road sign, power lines.',clues:[['Terrain','Red-orange sand dunes','Iron-rich sand, typical of specific sand seas'],['Road signs','Green sign with Arabic and English','Saudi highway signage convention'],['Infrastructure','High-voltage lines along the road','Inter-city corridor'],['Light','High sun, short shadows','Midday, low latitude']],res:[['Central Saudi Arabia (Riyadh outskirts)',55],['Ad-Dahna sand belt',33],['Other inter-city corridor',12]]}
-};
-const muImg=optGroup('#muImg',Object.entries(muScenes).map(([id,s])=>({id,label:s.label})));
-$('#muRun').onclick=async()=>{const s=muScenes[muImg()],out=$('#muOut');
-  out.innerHTML='<p style="color:var(--soft);font-size:.86rem;margin-bottom:10px"><b>Scene:</b> '+esc(s.desc)+'</p><div class="log" id="muLog"></div>';const log=$('#muLog');
-  for(const [k,v,why] of s.clues){log.appendChild(el('div',{},'<span class="t">clue</span> '+esc(k)+': '+esc(v)+' <span class="muted">→ '+esc(why)+'</span>'));await sleep(450)}
-  const r=el('div',{style:'margin-top:14px;display:grid;gap:8px'},'<b style="font-size:.9rem">Candidate regions</b>');
-  s.res.forEach(([n,p])=>r.appendChild(el('div',{},'<div style="display:flex;justify-content:space-between;font-size:.84rem"><span>'+esc(n)+'</span><span class="mono">'+p+'%</span></div><div class="meter"><i style="width:'+p+'%;background:var(--tag)"></i></div>')));
-  out.appendChild(r)};
-$('#muReset').onclick=()=>{$('#muOut').innerHTML='<span class="idle">Pick a sample scene and analyze it step by step.</span>'};
-
-/* ---------- ThreatLens ---------- */
-const tlUrls={
-  a:{label:'secure-paypa1-login.example',url:'hxxps://secure-paypa1-login[.]example/verify?id=8812',score:91,lines:[['w','[structure] subdomain uses brand + "login"'],['r','[lookalike] "paypa1" swaps l for 1'],['w','[domain age] registered 3 days ago (sample)'],['r','[redirect] 2 hops → credential form'],['r','[reputation] flagged by 4 sources (sample)']],verdict:['r','MALICIOUS · phishing kit. Block domain, search mail logs for the link.']},
-  b:{label:'cdn-updates.example/file.zip',url:'hxxp://cdn-updates[.]example/file.zip',score:64,lines:[['w','[structure] plain HTTP serving an archive'],['g','[lookalike] no brand impersonation found'],['w','[domain age] 41 days (sample)'],['g','[redirect] none'],['w','[reputation] 1 source flags as suspicious (sample)']],verdict:['w','SUSPICIOUS · detonate the archive in a sandbox before deciding.']},
-  c:{label:'docs.example.org/guide',url:'hxxps://docs.example[.]org/guide',score:8,lines:[['g','[structure] clean path, HTTPS'],['g','[lookalike] none'],['g','[domain age] 9 years (sample)'],['g','[redirect] none'],['g','[reputation] no detections (sample)']],verdict:['g','LIKELY BENIGN · close the ticket with notes.']}
-};
-const tlUrl=optGroup('#tlUrl',Object.entries(tlUrls).map(([id,u])=>({id,label:u.label})));
-let tlBusy=false;
-$('#tlRun').onclick=async()=>{if(tlBusy)return;tlBusy=true;const u=tlUrls[tlUrl()],o=$('#tlOut');
-  o.innerHTML='<span class="p">$</span> threatlens --url "'+esc(u.url)+'"\n';
-  for(const [c,t] of u.lines){await sleep(380);o.innerHTML+='<span class="'+c+'">'+esc(t)+'</span>\n'}
-  await sleep(380);o.innerHTML+='\nrisk score: <b>'+u.score+'/100</b>\n<span class="'+u.verdict[0]+'">'+esc(u.verdict[1])+'</span>';tlBusy=false};
-
-/* ---------- ITIP ---------- */
-const iocs={
-  ip:{label:'IP · 203.0.113.45',type:'ip-dst',val:'203.0.113.45',an:['AbuseIPDB: 37 reports (sample)','GeoIP: hosting provider','Passive DNS: 6 domains seen'],v:['high','Malicious · C2 infrastructure']},
-  dom:{label:'Domain · invoice-portal.example',type:'domain',val:'invoice-portal[.]example',an:['WHOIS: created 5 days ago (sample)','URL scan: login form detected','VirusTotal: 3 detections (sample)'],v:['high','Malicious · phishing']},
-  hash:{label:'SHA-256 · 9f2c…e41a',type:'sha256',val:'9f2c…e41a (dummy)',an:['VirusTotal: 0 detections (sample)','Sandbox: no network activity','First seen: not found'],v:['low','Unknown · keep monitoring']}
-};
-const ioIoc=optGroup('#ioIoc',Object.entries(iocs).map(([id,i])=>({id,label:i.label})));
-let ioBusy=false;
-$('#ioRun').onclick=async()=>{if(ioBusy)return;ioBusy=true;const i=iocs[ioIoc()],steps=[...$('#ioFlow').children],o=$('#ioOut');
-  steps.forEach(s=>s.classList.remove('lit'));o.innerHTML='<div class="log" id="ioLog"></div>';const log=$('#ioLog');
-  const add=t=>log.appendChild(el('div',{},t));
-  steps[0].classList.add('lit');add('<span class="t">MISP</span> event #2041 · attribute '+i.type+' = '+esc(i.val));await sleep(600);
-  steps[1].classList.add('lit');for(const a of i.an){add('<span class="t">Cortex</span> '+esc(a));await sleep(420)}
-  steps[2].classList.add('lit');add('<span class="t">Verdict</span> <span class="sev '+i.v[0]+'">'+esc(i.v[1])+'</span>');await sleep(600);
-  steps[3].classList.add('lit');add('<span class="t">TheHive</span> case opened with 1 observable and 3 analyst tasks: scope, contain, report');ioBusy=false};
-
-/* ---------- Healthcare SOC ---------- */
+  b.onclick=()=>{cur=it.id;root.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true')};root.appendChild(b)});return()=>cur}
 const hs={
   bf:{label:'Brute force',sev:'high',title:'Multiple failed authentication attempts',rule:'100101',mitre:'T1110 · Brute Force',src:'Windows Security log (4625) via Wazuh agent',logl:['4625 failed logon · user nurse.station2 · src 10.0.5.23','4625 failed logon ×11 in 60s','4624 successful logon · same source'],resp:'Investigate authentication logs and assess the source IP. Block it with Active Response if confirmed.'},
   ps:{label:'Suspicious PowerShell',sev:'high',title:'Encoded PowerShell command executed',rule:'100112',mitre:'T1059.001 · PowerShell',src:'Sysmon Event ID 1 (process creation)',logl:['Sysmon 1 · powershell.exe -enc JAB… (truncated)','parent: winword.exe','network connection to external host'],resp:'Decode the command, isolate the endpoint, check the parent document.'},
   rw:{label:'Ransomware activity',sev:'high',title:'Mass file modification detected',rule:'100130',mitre:'T1486 · Data Encrypted for Impact',src:'File Integrity Monitoring',logl:['FIM · 240 files modified in /PatientRecords in 45s','new extension .lockd on modified files','ransom note created: README_RESTORE.txt'],resp:'Isolate the host immediately, preserve evidence, start the ransomware playbook.'},
   del:{label:'Sensitive data deletion',sev:'med',title:'Patient records deleted',rule:'100141',mitre:'T1485 · Data Destruction',src:'File Integrity Monitoring',logl:['FIM · file deleted /PatientRecords/2026/ward3.xlsx','FIM · 18 deletions by same user','user outside normal working hours'],resp:'Confirm with the data owner, restore from backup, review the user account.'}
 };
-const hsAtk=optGroup('#hsAtk',Object.entries(hs).map(([id,s])=>({id,label:s.label})));
-let hsBusy=false;
-$('#hsRun').onclick=async()=>{if(hsBusy)return;hsBusy=true;const s=hs[hsAtk()],o=$('#hsOut');
-  o.innerHTML='<div class="log" id="hsLog"></div>';const log=$('#hsLog');
-  for(let i=0;i<s.logl.length;i++){log.appendChild(el('div',{},'<span class="t">agent</span> '+esc(s.logl[i])));await sleep(420)}
-  o.appendChild(el('div',{style:'margin-top:12px;border-top:1px solid var(--line);padding-top:12px'},
-   '<div class="alert-h"><b style="color:var(--bad)">● Threat detected</b><span class="sev '+s.sev+'">'+(s.sev==='high'?'High':'Medium')+'</span></div>'+
-   '<p class="mono muted" style="font-size:.7rem">WAZUH ALERT</p><p style="font-weight:600">'+esc(s.title)+'</p>'+
-   '<dl class="kv"><dt>Rule ID</dt><dd>'+s.rule+' (illustrative)</dd><dt>MITRE ATT&amp;CK</dt><dd>'+esc(s.mitre)+'</dd><dt>Telemetry</dt><dd>'+esc(s.src)+'</dd><dt>Response</dt><dd>'+esc(s.resp)+'</dd></dl>'));hsBusy=false};
+const hsAtk=optGroup('#hsAtk',Object.entries(hs).map(([id,s])=>({id,label:s.label})));let hsBusy=false;
+$('#hsRun').onclick=async()=>{if(hsBusy)return;hsBusy=true;const s=hs[hsAtk()],o=$('#hsOut');o.innerHTML='<div class="log" id="hsLog"></div>';const log=$('#hsLog');
+  for(const l of s.logl){log.appendChild(el('div',{},'<span class="t">agent</span> '+esc(l)));await sleep(420)}
+  o.appendChild(el('div',{style:'margin-top:12px;border-top:1px solid var(--line);padding-top:12px'},'<div class="alert-h"><b style="color:var(--bad)">● Threat detected</b><span class="sev '+s.sev+'">'+(s.sev==='high'?'High':'Medium')+'</span></div><p class="mono muted" style="font-size:.7rem">WAZUH ALERT</p><p style="font-weight:600">'+esc(s.title)+'</p><dl class="kv"><dt>Rule ID</dt><dd>'+s.rule+' (illustrative)</dd><dt>MITRE ATT&amp;CK</dt><dd>'+esc(s.mitre)+'</dd><dt>Telemetry</dt><dd>'+esc(s.src)+'</dd><dt>Response</dt><dd>'+esc(s.resp)+'</dd></dl>'));hsBusy=false};
 $('#hsReset').onclick=()=>{$('#hsOut').innerHTML='<span class="idle">Choose a scenario and run it to see the alert.</span>'};
 
-/* ---------- modal ---------- */
-const dlg=$('#dlg');
-function openDlg(cat,title,rows){$('#dlgCat').textContent=cat;$('#dlgTitle').textContent=title;const b=$('#dlgBody');b.innerHTML='';
-  rows.forEach(([k,v])=>b.appendChild(el('div',{class:'msec'},'<b>'+esc(k)+'</b><span>'+v+'</span>')));
-  if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')}
-$('#dlgClose').onclick=()=>dlg.close();
-dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-const P='<span class="pending">Being added from the original report</span>';
-
-/* ---------- case files ---------- */
-const cases=[
-  ['Drone','DJI Phantom Investigation','Flight logs and media from a DJI Phantom','AirData, ExifTool'],
-  ['Drone','Canada VTOL Investigation','VTOL drone evidence and flight data','AirData'],
-  ['Computer','Mr. John Disk Investigation','Disk image examination of a suspect’s computer','Autopsy, FTK Imager'],
-  ['Computer','Deleted Virtual Machine Investigation','Recovering and examining a deleted VM','FTK Imager, Autopsy'],
-  ['Computer','Windows Case INC-8941','Windows incident investigation','EZ Tools, Event Logs'],
-  ['Computer','Windows Case INC-7324','Windows incident investigation','EZ Tools, Event Logs'],
-  ['Computer','External Boot & Magnify Investigation','Accessibility-binary abuse after external boot','Autopsy, Registry'],
-  ['Computer','Write Blocker & Evidence Acquisition','Forensically sound acquisition with hash verification','FTK Imager, write blocker'],
-  ['Computer','Windows Artifacts & Timeline Analysis','User activity artifacts into one timeline','EZ Tools'],
-  ['Mobile','Android Forensics – ALEAPP','Android extraction: app databases, media, activity','ALEAPP'],
-  ['Mobile','iOS Forensics – iLEAPP','iOS extraction artifacts','iLEAPP'],
-  ['Mobile','Magnet AXIOM Mobile Investigation','Mobile case processed end to end in AXIOM','Magnet AXIOM'],
-  ['Mobile','Mobile Location Artifacts','Location history from device records','ALEAPP, iLEAPP'],
-  ['Mobile','OWASP aGoat Application Analysis','Insecure Android app storage and behavior','ALEAPP'],
-  ['Network','Emotet PCAP Analysis 1','Emotet infection traffic','Wireshark'],
-  ['Network','Emotet PCAP Analysis 2','Emotet infection traffic, second capture','Wireshark'],
-  ['Network','Rhadamanthys Stealer Investigation','Post-infection traffic and C2 infrastructure','Wireshark'],
-  ['Network','HTTP C2 Traffic Investigation','Command-and-control over HTTP POST','Wireshark'],
-  ['Network','SMTP Phishing Investigation','Phishing email, Base64 attachment, SMTP headers','Wireshark, CyberChef'],
-  ['Network','SQL Injection Investigation','SQL injection attempts in web traffic','Wireshark'],
-  ['Memory','Volatility 3 Memory Analysis','Processes, file scanning and MFT analysis in memory','Volatility 3']
-];
-const caseCats=['All','Drone','Computer','Mobile','Network','Memory'];
-const catName={Drone:'Drone Forensics',Computer:'Computer Forensics',Mobile:'Mobile Forensics',Network:'Network Forensics',Memory:'Memory Forensics'};
-$('#statCases').textContent=cases.length;
-function renderCases(f){const g=$('#caseGrid');g.innerHTML='';
-  cases.filter(c=>f==='All'||c[0]===f).forEach((c,i)=>{const id='DF-'+String(cases.indexOf(c)+1).padStart(2,'0');
-    const b=el('button',{class:'card',type:'button'},'<div class="cat">'+id+' · '+catName[c[0]]+'</div><h3>'+esc(c[1])+'</h3><p>'+esc(c[2])+'</p><div class="foot"><span>Investigation · Evidence · Report</span><span>Open →</span></div>');
-    b.onclick=()=>openDlg(id+' · '+catName[c[0]],c[1],[['Case overview',esc(c[2])],['Tools used',esc(c[3])],['Objective',P],['Methodology',P],['Evidence gallery',P],['Timeline',P],['Key findings',P],['IOCs',P],['Conclusion',P],['Full report',P]]);
-    g.appendChild(b)})}
-filterBar('#caseFilters',caseCats,c=>c==='All'?cases.length:cases.filter(x=>x[0]===c).length,renderCases);
-
-function filterBar(sel,cats,count,render){const r=$(sel);cats.forEach((c,i)=>{const b=el('button',{type:'button','aria-pressed':i===0?'true':'false'},esc(catName&&catName[c]&&sel==='#caseFilters'?catName[c]:c)+'<span class="count">'+count(c)+'</span>');
-  b.onclick=()=>{r.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');render(c)};r.appendChild(b)});render(cats[0])}
-
-/* ---------- malware lab ---------- */
-const mw=[
-  ['Remcos RAT','Static and dynamic analysis: encrypted configuration, RC4, mutex, persistence and memory analysis.','Report · Presentation · Screenshots · Behavioral analysis'],
-  ['Rhadamanthys Stealer','Network traffic analysis, file extraction, AutoIt analysis and deobfuscation. Chain: Armed.scr → AutoIt → Rhadamanthys.a3x; C2 104.164.55[.]44 and easystatus[.]company (historical).','PCAP findings · Static analysis · IOCs · Report'],
-  ['Static Analysis · 4 samples','PE headers, entropy, packing, imports and obfuscation compared across four samples.','Sample comparison · Evidence · Reports'],
-  ['Dynamic Analysis · 4 samples','Processes, file activity, network connections and runtime behavior.','Process tree · Behavioral findings · Reports'],
-  ['Reverse Engineering & CTF','Assembly, control flow, registers, breakpoints and validation routines.','Challenge writeups · Disassembly · Screenshots']
-];
-mw.forEach(m=>{const b=el('button',{class:'card',type:'button'},'<div class="cat">MALWARE LAB</div><h3>'+esc(m[0])+'</h3><p>'+esc(m[1])+'</p><div class="foot"><span>'+esc(m[2])+'</span></div>');
-  b.onclick=()=>openDlg('Malware Lab',m[0],[['Scope',esc(m[1])],['Deliverables',esc(m[2])],['Evidence',P],['Report',P]]);$('#mwGrid').appendChild(b)});
-
-const pe=[
-  ['.text',6.62,'Executable instructions and program code.','High entropy for code, which is normal for compiled instructions. Above ~7 would suggest packing or encryption.'],
-  ['.rdata',5.85,'Read-only data: constants, strings and the import table.','Import names here reveal the APIs the sample depends on, a quick way to guess capability.'],
-  ['.data',2.99,'Initialized global and static variables.','Low entropy means mostly plain values. Embedded encrypted configs tend to push this number up.'],
-  ['.tls',0.02,'Thread Local Storage. Can hold TLS callbacks that run before the entry point.','Near-empty here, but always worth checking: TLS callbacks are a known anti-debugging trick.'],
-  ['.rsrc',3.98,'Resources: icons, version info, embedded files.','Remcos is known to store its encrypted configuration as a resource, decrypted with RC4 at runtime.']
-];
-function peShow(i){const s=pe[i];$('#peList').querySelectorAll('.secrow').forEach((r,j)=>r.setAttribute('aria-pressed',j===i?'true':'false'));
-  $('#peOut').innerHTML='<p class="mono" style="color:var(--tag)">SECTION</p><h3 style="font-size:1.6rem;margin:2px 0 10px"><code style="font-size:1em;background:none;border:0;padding:0">'+s[0]+'</code></h3><p style="font-weight:500;margin-bottom:10px">'+esc(s[2])+'</p><p style="color:var(--soft);font-size:.9rem">'+esc(s[3])+'</p><p class="mono muted" style="margin-top:12px">entropy '+s[1].toFixed(2)+' / 8</p>'}
-pe.forEach((s,i)=>{const c=s[1]>6.5?'var(--warn)':s[1]>4?'var(--tag)':'var(--ok)';
-  const r=el('button',{class:'secrow',type:'button'},'<code>'+s[0]+'</code><div class="meter"><i style="width:'+(s[1]/8*100)+'%;background:'+c+'"></i></div><span class="num">'+s[1].toFixed(2)+'</span>');r.onclick=()=>peShow(i);$('#peList').appendChild(r)});
-peShow(0);
-
-/* ---------- SOC use cases ---------- */
-const uc=[['Windows','Windows brute force attempts','T1110'],['Windows','Unauthorized local admin creation','T1136.001'],['Windows','Suspicious PowerShell execution','T1059.001'],['Windows','Office apps spawning command shells','T1204.002'],['Windows','System enumeration','T1082'],['Windows','Microsoft Defender tampering commands','T1562.001'],['Data','Ransomware-like mass file changes','T1486'],['Data','Sensitive patient data archiving','T1560'],['Data','Sensitive file deletion','T1485'],['Linux','Sudo-based privilege escalation','T1548.003'],['Linux','Unauthorized sudo group membership','T1098'],['Linux','Cron-based persistence','T1053.003']];
-filterBar('#ucFilters',['All','Windows','Linux','Data'],c=>c==='All'?uc.length:uc.filter(x=>x[0]===c).length,f=>{const g=$('#ucGrid');g.innerHTML='';
-  uc.filter(u=>f==='All'||u[0]===f).forEach(u=>{const b=el('button',{class:'card',type:'button'},'<div class="cat">'+u[0].toUpperCase()+' · '+u[2]+'</div><h3>'+esc(u[1])+'</h3><div class="foot"><span>Rule · purpose · test</span><span>Open →</span></div>');
-  b.onclick=()=>openDlg('Detection use case · '+u[2],u[1],[['Platform',u[0]],['MITRE ATT&CK',u[2]],['Telemetry',u[0]==='Windows'?'Windows Security log and Sysmon':u[0]==='Linux'?'auth.log, syslog, audit':'File Integrity Monitoring'],['Rule (XML)',P],['Purpose',P],['Test result',P]]);g.appendChild(b)})});
-
-/* ---------- kill chain ---------- */
-const kc=[
-  ['Reconnaissance','The attacker researches the target: staff names, exposed services, technologies.','Monitor scanning against public assets; limit what staff and systems expose publicly.','TA0043 Reconnaissance · T1595 Active Scanning'],
-  ['Weaponization','A payload is paired with a delivery vehicle, such as a macro document or a malicious link.','Track new campaigns and lures in threat intel feeds; share IOCs early.','TA0042 Resource Development · T1587 Develop Capabilities'],
-  ['Delivery','The weapon reaches the victim through email, a website or removable media.','Email filtering, URL triage (ThreatLens), user reporting of phishing.','TA0001 Initial Access · T1566 Phishing'],
-  ['Exploitation','Code runs on the victim system through a vulnerability or user action.','Patch management, macro restrictions, alerts on Office spawning shells.','TA0002 Execution · T1204 User Execution'],
-  ['Installation','The attacker installs persistence: services, scheduled tasks, run keys.','Sysmon and Wazuh rules for new services, cron jobs and registry run keys.','TA0003 Persistence · T1053 Scheduled Task/Job'],
-  ['Command & Control','The implant calls home to receive instructions.','PCAP analysis, beacon detection, blocking known C2 infrastructure.','TA0011 Command and Control · T1071 Application Layer Protocol'],
-  ['Actions on Objectives','The attacker steals data, encrypts files or disrupts operations.','FIM on sensitive data, mass-change detection, incident response playbooks.','TA0040 Impact · T1486 Data Encrypted for Impact']
-];
-function kcShow(i){$('#kc').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));const k=kc[i];
-  $('#kcd').innerHTML='<div><h4>'+(i+1)+' · '+esc(k[0])+'</h4><p>'+esc(k[1])+'</p></div><div><h4>Defender view</h4><p>'+esc(k[2])+'</p></div><div><h4>MITRE ATT&amp;CK</h4><p>'+esc(k[3])+'</p></div>'}
-kc.forEach((k,i)=>{const b=el('button',{type:'button'},'<span>0'+(i+1)+'</span><b>'+esc(k[0])+'</b>');b.onclick=()=>kcShow(i);$('#kc').appendChild(b)});kcShow(0);
-
-/* ---------- certs ---------- */
-[['University Degree','B.Sc. Cybersecurity','ok'],['Academic Honors','First-Class Honors','ok'],['KAUST Academy','Advanced Cybersecurity','ok'],['Tuwaiq Academy','Bootcamp certificate','ok'],['Cooperative Training','Ministry of Hajj & Umrah','ok'],['Jaheziah','Excellence Badge','ok'],['CHFI','In progress','plan'],['CompTIA Security+','In preparation','plan']].forEach(c=>{
-  const b=el('button',{class:'card',type:'button',style:'padding:14px'},'<div class="cat" style="color:'+(c[2]==='ok'?'var(--ok)':'var(--plan)')+'">'+(c[2]==='ok'?'EARNED':'IN PROGRESS')+'</div><h3 style="font-size:.95rem">'+esc(c[0])+'</h3><p style="font-size:.8rem">'+esc(c[1])+'</p>');
-  b.onclick=()=>openDlg('Certificate',c[0],[['Detail',esc(c[1])],['Status',c[2]==='ok'?'Earned':'In progress'],['Certificate image',P]]);$('#certGrid').appendChild(b)});
-
-/* ---------- arsenal ---------- */
-const ars={
-  'Digital Forensics':{Autopsy:'Computer case files, deleted VM investigation',['FTK Imager']:'Disk acquisition, write blocker case, Windows disk forensics',['Magnet AXIOM']:'Mobile investigation case',['Volatility 3']:'Memory analysis case',ExifTool:'Drone and image metadata',['Eric Zimmerman Tools']:'Windows artifacts and timeline cases',ALEAPP:'Android cases, OWASP aGoat analysis',iLEAPP:'iOS case',AirData:'Drone flight log cases'},
-  'Malware & Reverse Engineering':{['IDA Pro']:'Reverse engineering and CTF challenges',Ghidra:'Reverse engineering and CTF challenges',['Detect It Easy']:'Static analysis of 4 samples, packer detection',PEview:'PE header and section analysis',HxD:'Raw byte inspection during static analysis',UPX:'Unpacking packed samples',['ANY.RUN']:'Dynamic analysis of 4 samples',ProcMon:'Dynamic analysis, Remcos behavior',['Process Explorer']:'Dynamic analysis, process trees',CyberChef:'Decoding Base64 and deobfuscation (phishing, Rhadamanthys)'},
-  'SOC & Detection':{Wazuh:'Healthcare SOC lab, 25 use cases, custom rules, Active Response',Splunk:'Log monitoring at the Ministry of Hajj and Umrah',Sysmon:'Windows telemetry in the Wazuh lab',VirusTotal:'Wazuh integration, IOC enrichment',Suricata:'Network-based detection labs'},
-  'Threat Intelligence':{MISP:'Integrated Threat Intelligence Platform',TheHive:'Integrated Threat Intelligence Platform',Cortex:'Integrated Threat Intelligence Platform',['Recorded Future']:'Threat intelligence at the Ministry of Hajj and Umrah',['MITRE ATT&CK']:'Kill chain analysis, APT28 vs APT29, Navigator layers, Wazuh rule mapping'},
-  'Network & Vulnerability':{Wireshark:'Emotet, Rhadamanthys, HTTP C2, SMTP phishing and SQL injection cases',Nessus:'Vulnerability assessment during cooperative training',Tenable:'Vulnerability management during cooperative training',Cloudflare:'DDoS protection concepts during cooperative training'},
-  'Development & Infrastructure':{Python:'ThreatLens and automation scripts',Bash:'Lab automation',Docker:'CyberTwin deployment',Git:'Version control across projects',GitHub:'This portfolio and project repositories',FastAPI:'CyberTwin backend',MQTT:'CyberTwin device messaging',PostgreSQL:'CyberTwin event storage',Redis:'CyberTwin event processing','Home Assistant':'CyberTwin device integration'}
+/* case files: titles and categories only, until each report is reviewed */
+const cases=[['Drone','DJI Phantom Investigation'],['Drone','Canada Flight Investigation'],['Computer','Mr. John Disk Investigation'],['Computer','Deleted Virtual Machine Investigation'],['Computer','Windows Case INC-8941'],['Computer','Windows Case INC-7324'],['Computer','External Boot & Magnify Investigation'],['Computer','Write Blocker & Evidence Acquisition'],['Computer','Windows Artifacts & Timeline Analysis'],['Mobile','Android Forensics – ALEAPP'],['Mobile','iOS Forensics – iLEAPP'],['Mobile','Magnet AXIOM Mobile Investigation'],['Mobile','Mobile Location Artifacts'],['Mobile','OWASP aGoat Application Analysis'],['Network','Emotet PCAP Analysis 1'],['Network','Emotet PCAP Analysis 2'],['Network','Rhadamanthys Stealer Investigation'],['Network','HTTP C2 Traffic Investigation'],['Network','SMTP Phishing Investigation'],['Network','SQL Injection Investigation'],['Memory','Volatility 3 Memory Analysis']];
+const droneNote={en:'Beyond the lab cases shown here, I have hands-on experience analyzing data from real flights within Saudi Arabia: reconstructing flight paths and analyzing the related digital evidence. Some of this work is not available to show, to protect confidentiality.',ar:'إلى جانب القضايا المختبرية المعروضة هنا، لدي خبرة عملية في تحليل بيانات رحلات حقيقية داخل المملكة العربية السعودية، وإعادة بناء مسارات الطيران وتحليل الأدلة الرقمية المرتبطة بها. بعض هذه الأعمال غير متاح للعرض حفاظًا على السرية.'};
+const catName={All:{en:'All',ar:'الكل'},Drone:{en:'Drone Forensics',ar:'تحقيقات الدرونز'},Computer:{en:'Computer Forensics',ar:'تحقيقات الحواسيب'},Mobile:{en:'Mobile Forensics',ar:'تحقيقات الجوالات'},Network:{en:'Network Forensics',ar:'تحقيقات الشبكات'},Memory:{en:'Memory Forensics',ar:'تحقيقات الذاكرة'}};
+function renderCaseSection(){filterBar('#caseFilters',['All','Drone','Computer','Mobile','Network','Memory'],c=>c==='All'?cases.length:cases.filter(x=>x[0]===c).length,f=>{const g=$('#caseGrid');g.innerHTML='';
+  const dn=$('#droneNote');dn.style.display=(f==='All'||f==='Drone')?'':'none';dn.innerHTML='<b>'+esc(L(catName.Drone))+'</b><span>'+esc(L(droneNote))+'</span>';
+  cases.filter(c=>f==='All'||c[0]===f).forEach(c=>{const id='DF-'+String(cases.indexOf(c)+1).padStart(2,'0');
+   const live=casePages[c[1]];
+   if(live){g.appendChild(el('a',{class:'card',href:live.href},'<div class="cat">'+id+' · '+esc(L(catName[c[0]]))+'</div><h3>'+esc(L(live.t))+'</h3><p>'+esc(L(live.p))+'</p><div class="foot"><span>'+t('interactive','Interactive case file')+'</span><span>'+t('open','Open →')+'</span></div>'));return}
+   const b=el('button',{class:'card',type:'button'},'<div class="cat">'+id+' · '+esc(L(catName[c[0]]))+'</div><h3 class="ltr" style="text-align:inherit">'+esc(c[1])+'</h3><div class="foot"><span>'+t('soon','Page in preparation')+'</span><span>'+t('open','Open →')+'</span></div>');
+   b.onclick=()=>openDlg(id+' · '+L(catName[c[0]]),c[1],[[L({en:'Status',ar:'الحالة'}),P()]]);g.appendChild(b)})},c=>L(catName[c]))}
+const casePages={
+ 'DJI Phantom Investigation':{href:'cases/dji-phantom/index.html',t:{en:'A drone flight rebuilt from an iPad backup',ar:'إعادة بناء رحلة درون من نسخة احتياطية لجهاز iPad'},p:{en:'DJI Phantom 4 Pro V2 · iMazing, AirData, ExifTool · evidence chain and flight rebuild.',ar:'DJI Phantom 4 Pro V2 · iMazing وAirData وExifTool · سلسلة الأدلة وإعادة بناء الرحلة.'}},
+ 'Canada Flight Investigation':{href:'cases/canada-flight/index.html',t:{en:'Circles over an energy site, and a 0 m exclusion alert',ar:'دوائر فوق منشأة طاقة، وتنبيه استبعاد عند 0 m'},p:{en:'Flight-log incident review · altitude breaches, PlaneDAA avoidance, three explanations weighed.',ar:'مراجعة حادثة من سجل الرحلة · تجاوزات الارتفاع وتفادي PlaneDAA وموازنة ثلاثة تفسيرات.'}}
 };
-Object.entries(ars).forEach(([cat,tools])=>{const p=el('div',{class:'panel'},'<h3>'+esc(cat)+'</h3>');const w=el('div');
-  Object.entries(tools).forEach(([t,use])=>{const b=el('button',{class:'tool',type:'button','aria-pressed':'false'},esc(t));
-    b.onclick=()=>{document.querySelectorAll('.tool').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
-      $('#toolOut').innerHTML='<b style="font-family:var(--display);font-size:1.1rem">'+esc(t)+'</b> <span class="mono muted">· '+esc(cat)+'</span><p style="margin-top:6px">Used in: '+esc(use)+'</p>'};w.appendChild(b)});
-  p.appendChild(w);$('#ars').appendChild(p)});
 
-/* ---------- reports ---------- */
-const reps=[['Remcos RAT Analysis','Malware Analysis'],['Rhadamanthys Investigation','Malware Analysis'],['Static Analysis · 4 Samples','Malware Analysis'],['Dynamic Analysis · 4 Samples','Malware Analysis'],['Healthcare SOC Lab','Detection Engineering'],['Drone Forensics','Digital Forensics'],['Mobile Forensics','Digital Forensics'],['Memory Forensics','Digital Forensics'],['APT28 vs APT29','Threat Intelligence'],['Integrated TI Platform','Threat Intelligence'],['CyberTwin','Graduation Project']];
-const repCats=['All','Malware Analysis','Digital Forensics','Detection Engineering','Threat Intelligence','Graduation Project'];
-filterBar('#repFilters',repCats,c=>c==='All'?reps.length:reps.filter(r=>r[1]===c).length,f=>{const g=$('#repGrid');g.innerHTML='';
-  reps.filter(r=>f==='All'||r[1]===f).forEach(r=>g.appendChild(el('div',{class:'card'},'<div class="cat">'+esc(r[1].toUpperCase())+' · PDF</div><h3>'+esc(r[0])+'</h3><div class="row" style="margin-top:6px"><button class="btn sm" disabled>Preview</button><button class="btn sm" disabled>Download</button></div><div class="foot"><span>Publishing soon</span></div>')))});
+/* malware lab (from your own descriptions) */
+const mw=[
+ ['Remcos RAT',{en:'Static and dynamic analysis: encrypted configuration, RC4, mutex, persistence and memory analysis. Includes a PE section and entropy explorer.',ar:'تحليل ثابت وديناميكي: الإعدادات المشفرة، وRC4، وMutex، وآليات الاستمرار، وتحليل الذاكرة. يتضمن مستكشفًا لأقسام PE والإنتروبي.'},'cases/remcos-rat/index.html'],
+ ['Lab 0 – Malware Analysis',{en:'Report to be added.',ar:'يُضاف التقرير لاحقًا.'}],
+ ['Rhadamanthys Stealer',{en:'Network traffic analysis, file extraction, AutoIt analysis and deobfuscation. Chain: Armed.scr → AutoIt → Rhadamanthys.a3x. The same investigation as case file DF-16.',ar:'تحليل حركة الشبكة، واستخراج الملفات، وتحليل AutoIt وفك طبقات الإخفاء. سلسلة التنفيذ: Armed.scr ← AutoIt ← Rhadamanthys.a3x. وهو التحقيق نفسه في ملف القضية DF-16.'}],
+ ['Static Analysis · 4 samples',{en:'PE headers, entropy, packing, imports and obfuscation.',ar:'تحليل ترويسات PE والإنتروبي والتغليف والاستيرادات والإخفاء.'}],
+ ['Dynamic Analysis · 4 samples',{en:'Processes, file activity, network connections and runtime behavior.',ar:'تحليل العمليات والملفات والاتصالات وسلوك البرمجيات أثناء التشغيل.'}],
+ ['Reverse Engineering & CTF',{en:'Assembly, control flow, registers, breakpoints and validation routines.',ar:'تحليل Assembly وتدفق التنفيذ والمسجلات ونقاط التوقف ودوال التحقق.'}]
+];
+function renderMw(){const g=$('#mwGrid');g.innerHTML='';mw.forEach(m=>{if(m[2]){g.appendChild(el('a',{class:'card',href:m[2]},'<div class="cat">MALWARE LAB</div><h3 class="ltr" style="text-align:inherit">'+esc(m[0])+'</h3><p>'+esc(L(m[1]))+'</p><div class="foot"><span>'+t('interactive','Interactive analysis')+'</span><span>'+t('open','Open →')+'</span></div>'));return}const b=el('button',{class:'card',type:'button'},'<div class="cat">MALWARE LAB</div><h3 class="ltr" style="text-align:inherit">'+esc(m[0])+'</h3><p>'+esc(L(m[1]))+'</p>');
+  b.onclick=()=>openDlg('Malware Lab',m[0],[[L({en:'Scope',ar:'النطاق'}),esc(L(m[1]))],[L({en:'Report & evidence',ar:'التقرير والأدلة'}),P()]]);g.appendChild(b)})}
+
+/* SOC table and use cases (names from your lab, no inferred mapping) */
+const socRows=[[{en:'Healthcare Wazuh Lab',ar:'مختبر Wazuh للمستشفى'},{en:'Attack simulations against a hospital-like environment',ar:'محاكاة هجمات على بيئة تشبه المستشفى'}],[{en:'Wazuh Custom Rules',ar:'قواعد Wazuh المخصصة'},{en:'A library of detection rules, each with its purpose and test result',ar:'مكتبة قواعد كشف مع هدف كل قاعدة ونتيجة اختبارها'}],[{en:'Sysmon Integration',ar:'تكامل Sysmon'},{en:'Windows telemetry feeding detections and alerts',ar:'بيانات Windows التي تغذي الكشف والتنبيهات'}],[{en:'VirusTotal Integration',ar:'تكامل VirusTotal'},{en:'Hash lookups for flagged files',ar:'فحص بصمات الملفات المشتبه بها'}],[{en:'File Integrity Monitoring',ar:'مراقبة سلامة الملفات'},{en:'Tracking changes to sensitive files',ar:'تتبع التغييرات على الملفات الحساسة'}],[{en:'Active Response',ar:'الاستجابة النشطة'},{en:'Blocking an attacking source automatically (blacklist-based)',ar:'حظر مصدر الهجوم تلقائيًا بالاعتماد على القائمة السوداء'}],[{en:'Ransomware Detection',ar:'كشف الفدية'},{en:'Catching mass file changes',ar:'اكتشاف التغييرات الجماعية على الملفات'}],[{en:'Windows & Ubuntu Monitoring',ar:'مراقبة Windows وUbuntu'},{en:'Agents on both platforms reporting to one manager',ar:'وكلاء على النظامين يرسلون إلى مدير واحد'}],[{en:'Splunk',ar:'Splunk'},{en:'Log monitoring and alert investigation during cooperative training',ar:'مراقبة السجلات والتحقيق في التنبيهات خلال التدريب التعاوني'}]];
+function renderSoc(){$('#socRows').innerHTML=socRows.map(r=>'<tr><td>'+esc(L(r[0]))+'</td><td>'+esc(L(r[1]))+'</td></tr>').join('')}
+const uc=['Windows brute force attempts','Unauthorized local admin creation','Suspicious PowerShell execution','Office apps spawning command shells','System enumeration','Microsoft Defender tampering commands','Ransomware-like mass file changes','Sensitive patient data archiving','Sensitive file deletion','Sudo-based privilege escalation','Unauthorized sudo group membership','Cron-based persistence'];
+function renderUc(){const g=$('#ucGrid');g.innerHTML='';uc.forEach(u=>{const b=el('button',{class:'card',type:'button'},'<div class="cat">USE CASE</div><h3 class="ltr" style="text-align:inherit">'+esc(u)+'</h3><div class="foot"><span>Rule · ATT&amp;CK · test</span><span>'+t('open','Open →')+'</span></div>');
+  b.onclick=()=>openDlg('Detection use case',u,[['Rule (XML)',P()],['MITRE ATT&CK',P()],[L({en:'Test result',ar:'نتيجة الاختبار'}),P()]]);g.appendChild(b)})}
+
+/* kill chain (general framework) */
+const kc=[[{en:'Reconnaissance',ar:'الاستطلاع'},{en:'The attacker researches the target: staff, exposed services, technologies.',ar:'يجمع المهاجم معلومات عن الهدف: الموظفين والخدمات المكشوفة والتقنيات.'},{en:'Monitor scanning against public assets; limit what is exposed publicly.',ar:'مراقبة عمليات الفحص على الأصول العامة وتقليل ما هو مكشوف للعموم.'}],[{en:'Weaponization',ar:'التسليح'},{en:'A payload is paired with a delivery vehicle, such as a macro document.',ar:'يُجهَّز حمل خبيث ويُدمج مع وسيلة إيصال مثل مستند يحتوي ماكرو.'},{en:'Track new campaigns and lures in threat intelligence; share IOCs early.',ar:'متابعة الحملات والطُعوم الجديدة في الاستخبارات ومشاركة المؤشرات مبكرًا.'}],[{en:'Delivery',ar:'الإيصال'},{en:'The weapon reaches the victim by email, website or removable media.',ar:'يصل السلاح إلى الضحية عبر البريد أو موقع أو وسائط قابلة للإزالة.'},{en:'Email filtering, link analysis, user reporting of phishing.',ar:'تصفية البريد، وتحليل الروابط، وتشجيع الإبلاغ عن التصيد.'}],[{en:'Exploitation',ar:'الاستغلال'},{en:'Code runs through a vulnerability or a user action.',ar:'يُنفَّذ الكود عبر ثغرة أو تصرف من المستخدم.'},{en:'Patching, macro restrictions, alerts on Office spawning shells.',ar:'التحديثات، وتقييد الماكرو، والتنبيه عند تشغيل برامج Office لسطر الأوامر.'}],[{en:'Installation',ar:'التثبيت'},{en:'The attacker installs persistence: services, scheduled tasks, run keys.',ar:'يثبّت المهاجم آليات الاستمرار: خدمات ومهام مجدولة ومفاتيح تشغيل.'},{en:'Detection rules for new services, cron jobs and registry run keys.',ar:'قواعد كشف للخدمات الجديدة ومهام cron ومفاتيح التشغيل في السجل.'}],[{en:'Command & Control',ar:'القيادة والسيطرة'},{en:'The implant calls home to receive instructions.',ar:'يتصل البرنامج المزروع بالمهاجم لاستقبال الأوامر.'},{en:'Traffic analysis, beacon detection, blocking known C2 infrastructure.',ar:'تحليل الحركة، واكتشاف الاتصالات الدورية، وحظر بنية C2 المعروفة.'}],[{en:'Actions on Objectives',ar:'تنفيذ الأهداف'},{en:'The attacker steals data, encrypts files or disrupts operations.',ar:'يسرق المهاجم البيانات أو يشفّر الملفات أو يعطّل العمليات.'},{en:'Integrity monitoring on sensitive data, mass-change detection, IR playbooks.',ar:'مراقبة سلامة البيانات الحساسة، واكتشاف التغييرات الجماعية، وخطط الاستجابة.'}]];
+let kcCur=0;
+function renderKc(){const k=$('#kc');k.innerHTML='';kc.forEach((s,i)=>{const b=el('button',{type:'button','aria-pressed':i===kcCur?'true':'false'},'<span>0'+(i+1)+'</span><b>'+esc(L(s[0]))+'</b>');b.onclick=()=>{kcCur=i;renderKc()};k.appendChild(b)});
+  const s=kc[kcCur];$('#kcd').innerHTML='<div><h4>'+(kcCur+1)+' · '+esc(L(s[0]))+'</h4><p>'+esc(L(s[1]))+'</p></div><div><h4>'+t('defender','Defender view')+'</h4><p>'+esc(L(s[2]))+'</p></div>';$('#kcd').style.gridTemplateColumns='1fr 1fr'}
+const ctiWork=[{en:'Cyber Kill Chain analysis',ar:'تحليل سلسلة الهجوم السيبراني'},{en:'MITRE ATT&CK mapping and Navigator layers',ar:'الربط بإطار MITRE ATT&CK وطبقات Navigator'},{en:'APT28 vs APT29 comparison',ar:'مقارنة APT28 وAPT29'},{en:'Internal threat actor scenario',ar:'سيناريو تهديد داخلي'},{en:'IOC extraction and enrichment',ar:'استخراج مؤشرات الاختراق وإثراؤها'},{en:'ALPHV/BlackCat ransomware threat profile',ar:'ملف تهديد فدية ALPHV/BlackCat'},{en:'MISP + TheHive + Cortex platform',ar:'منصة MISP وTheHive وCortex'},{en:'ThreatLens link triage',ar:'تحليل الروابط باستخدام ThreatLens'}];
+function renderCti(){$('#ctiList').innerHTML=ctiWork.map(w=>'<li>'+esc(L(w))+'</li>').join('')}
+
+/* experience (from your list) */
+const exp=[[{en:'SOC',ar:'مركز العمليات الأمنية'},{en:'Splunk, security event monitoring, multi-tier SOC workflows, incident escalation',ar:'Splunk، ومراقبة الأحداث الأمنية، وسير عمل المستويات المتعددة، وتصعيد الحوادث'}],[{en:'GRC',ar:'الحوكمة والمخاطر والامتثال'},{en:'NCA ECC, CSCC, DCC, OSMAC; ISO/IEC 27001 practices; control assessment and risk documentation',ar:'ضوابط الهيئة ECC وCSCC وDCC وOSMAC، وممارسات ISO/IEC 27001، وتقييم الضوابط وتوثيق المخاطر'}],[{en:'Vulnerability Management',ar:'إدارة الثغرات'},{en:'Tenable and Nessus; CVSS-based prioritization; remediation tracking and risk acceptance',ar:'Tenable وNessus، والأولوية حسب CVSS، ومتابعة المعالجة وقبول المخاطر'}],[{en:'Threat Intelligence',ar:'استخبارات التهديدات'},{en:'Recorded Future; indicator context and organizational relevance',ar:'Recorded Future، وسياق المؤشرات وأهميتها للمنظمة'}],[{en:'Penetration Testing',ar:'اختبار الاختراق'},{en:'Gray-box testing',ar:'اختبار Gray-Box'}],[{en:'Incident Response',ar:'الاستجابة للحوادث'},{en:'Ransomware and power-outage exercises; recovery and coordination procedures',ar:'تمارين الفدية وانقطاع الكهرباء، وإجراءات التعافي والتنسيق'}],[{en:'Infrastructure Security',ar:'أمن البنية التحتية'},{en:'Firewalls, VLAN segmentation, data center security; DDoS protection with Cloudflare',ar:'الجدران النارية، وتقسيم الشبكات VLAN، وأمن مركز البيانات، والحماية من DDoS عبر Cloudflare'}],[{en:'Compliance Platforms',ar:'منصات الامتثال'},{en:'Easy Compliance, Haseen, VulSync',ar:'Easy Compliance وحصين وVulSync'}],[{en:'Nusuk',ar:'نسك'},{en:'Compliance activities, evidence collection and security assessment',ar:'أنشطة الامتثال وجمع الأدلة والتقييم الأمني'}]];
+function renderExp(){$('#expRows').innerHTML=exp.map(r=>'<tr><td>'+esc(L(r[0]))+'</td><td>'+esc(L(r[1]))+'</td></tr>').join('')}
+
+/* certificates */
+const certs=[[{en:'University Degree',ar:'الشهادة الجامعية'},{en:'B.Sc. Cybersecurity',ar:'بكالوريوس الأمن السيبراني'},1],[{en:'Academic Honors',ar:'مرتبة الشرف'},{en:'First-Class Honors',ar:'مرتبة الشرف الأولى'},1],[{en:'KAUST Academy',ar:'أكاديمية كاوست'},{en:'Advanced Cybersecurity',ar:'الأمن السيبراني المتقدم'},1],[{en:'Cooperative Training',ar:'التدريب التعاوني'},{en:'Ministry of Hajj & Umrah',ar:'وزارة الحج والعمرة'},1],[{en:'Jaheziah',ar:'جاهزية'},{en:'Excellence Badge',ar:'شارة التميز'},1],[{en:'CHFI',ar:'CHFI'},{en:'In progress',ar:'قيد الدراسة'},0]];
+function renderCerts(){const g=$('#certGrid');g.innerHTML='';certs.forEach(c=>{const b=el('button',{class:'card',type:'button',style:'padding:14px'},'<div class="cat" style="color:'+(c[2]?'var(--ok)':'var(--plan)')+'">'+(c[2]?t('earned','EARNED'):t('inprog','IN PROGRESS'))+'</div><h3 style="font-size:.95rem">'+esc(L(c[0]))+'</h3><p style="font-size:.8rem">'+esc(L(c[1]))+'</p>');
+  b.onclick=()=>openDlg(L({en:'Certificate',ar:'شهادة'}),L(c[0]),[[L({en:'Detail',ar:'التفاصيل'}),esc(L(c[1]))],[L({en:'Certificate image',ar:'صورة الشهادة'}),P()]]);g.appendChild(b)})}
+
+/* arsenal. kind: hands = hands-on use (confirmed by Fatmah); training = cooperative training, nature of use to be detailed from the training report; team = team project, personal contribution to be detailed; hidden = under review, not shown.
+   Links only point to work on this site that documents the tool. */
+const R_={en:'Remcos RAT analysis',ar:'تحليل Remcos RAT',href:'cases/remcos-rat/index.html'},D1={en:'DF-01 DJI Phantom',ar:'DF-01 DJI Phantom',href:'cases/dji-phantom/index.html'},D2={en:'DF-02 Canada Flight',ar:'DF-02 Canada Flight',href:'cases/canada-flight/index.html'},WZ={en:'Healthcare SOC lab',ar:'مختبر SOC الصحي',href:'#soc'},TR={en:'Cooperative training, Ministry of Hajj and Umrah',ar:'التدريب التعاوني، وزارة الحج والعمرة'},TI={en:'Integrated Threat Intelligence Platform (team project)',ar:'منصة استخبارات التهديدات المتكاملة (مشروع جماعي)'};
+const ars=[
+ [{en:'Digital Forensics',ar:'التحقيق الجنائي الرقمي'},[['AirData',[D1,D2],'hands'],['ExifTool',[D1],'hands'],['iMazing',[D1],'hands'],['Autopsy',[],'hands'],['FTK Imager',[],'hands'],['Magnet AXIOM',[],'hands'],['Volatility 3',[],'hands'],['Eric Zimmerman Tools',[],'hands'],['ALEAPP',[],'hands'],['iLEAPP',[],'hidden']]],
+ [{en:'Malware Analysis & Reverse Engineering',ar:'تحليل البرمجيات الخبيثة والهندسة العكسية'},[['IDA',[R_],'hands'],['Detect It Easy',[R_],'hands'],['PEview',[R_],'hands'],['PEStudio',[R_],'hands'],['ANY.RUN',[R_],'hands'],['Process Monitor',[R_],'hands'],['Process Explorer',[R_],'hands'],['HxD',[],'hands'],['UPX',[],'hands'],['CyberChef',[],'hands']]],
+ [{en:'SOC & Detection',ar:'مركز العمليات والكشف'},[['Wazuh',[WZ],'hands'],['Sysmon',[WZ,R_],'hands'],['VirusTotal',[WZ,R_],'hands'],['Splunk',[TR],'training']]],
+ [{en:'Threat Intelligence',ar:'استخبارات التهديدات'},[['MITRE ATT&CK Navigator',[],'hands'],['MISP',[TI],'team'],['TheHive',[TI],'team'],['Cortex',[TI],'team'],['Recorded Future',[TR],'training']]],
+ [{en:'Network & Vulnerability',ar:'الشبكات والثغرات'},[['Wireshark',[],'hands'],['Nessus',[TR],'training'],['Tenable',[TR],'training'],['Cloudflare',[TR],'training']]],
+ [{en:'Development & Infrastructure',ar:'التطوير والبنية التحتية'},[['Python',[],'hands'],['Bash',[],'hands'],['Docker',[],'hands'],['Git',[],'hands'],['GitHub',[{en:'This portfolio',ar:'هذا البورتفوليو'}],'hands']]]
+];
+const KIND={hands:{en:'Hands-on use',ar:'استخدام عملي'},training:{en:'Used during cooperative training',ar:'ضمن التدريب التعاوني'},team:{en:'Team project',ar:'مشروع جماعي'}};
+let toolSel=null;
+function renderArs(){const a=$('#ars');a.innerHTML='';ars.forEach(([cat,tools])=>{const p=el('div',{class:'panel'},'<h3>'+esc(L(cat))+'</h3>');const w=el('div',{class:'ltr',style:'text-align:inherit'});
+  tools.filter(x=>x[2]!=='hidden').forEach(([tn,uses,kind])=>{const b=el('button',{class:'tool',type:'button','aria-pressed':toolSel===tn?'true':'false'},esc(tn));b.onclick=()=>{toolSel=tn;renderArs();showTool(tn,uses,kind,cat)};w.appendChild(b)});p.appendChild(w);a.appendChild(p)});
+  if(!toolSel)$('#toolOut').innerHTML='<span class="muted">'+t('pickTool','Pick a tool above.')+'</span>'}
+function showTool(tn,uses,kind,cat){$('#toolOut').innerHTML='<b class="ltr" style="font-family:var(--display);font-size:1.1rem">'+esc(tn)+'</b> <span class="mono muted">· '+esc(L(cat))+' · '+esc(L(KIND[kind]))+'</span>'+(uses.length?'<p style="margin-top:6px">'+t('usedIn','Appears in:')+' '+uses.map(u=>u.href?'<a href="'+u.href+'">'+esc(L(u))+'</a>':esc(L(u))).join(' · ')+'</p>':'')}
+
+/* reports */
+const reps=[['Remcos RAT Analysis','mw'],['Lab 0 – Malware Analysis','mw'],['Rhadamanthys Investigation','mw'],['Static Analysis · 4 Samples','mw'],['Dynamic Analysis · 4 Samples','mw'],['Healthcare SOC Lab','det'],['Drone Forensics','df'],['Mobile Forensics','df'],['Memory Forensics','df'],['APT28 vs APT29','ti'],['Integrated TI Platform','ti']];
+const repCat={all:{en:'All',ar:'الكل'},mw:{en:'Malware Analysis',ar:'تحليل البرمجيات الخبيثة'},df:{en:'Digital Forensics',ar:'التحقيق الجنائي الرقمي'},det:{en:'Detection Engineering',ar:'هندسة الكشف'},ti:{en:'Threat Intelligence',ar:'استخبارات التهديدات'}};
+function renderReps(){filterBar('#repFilters',['all','mw','df','det','ti'],c=>c==='all'?reps.length:reps.filter(r=>r[1]===c).length,f=>{const g=$('#repGrid');g.innerHTML='';
+  reps.filter(r=>f==='all'||r[1]===f).forEach(r=>g.appendChild(el('div',{class:'card'},'<div class="cat">'+esc(L(repCat[r[1]]))+' · PDF</div><h3 class="ltr" style="text-align:inherit">'+esc(r[0])+'</h3><div class="row" style="margin-top:6px"><button class="btn sm" disabled>'+t('preview','Preview')+'</button><button class="btn sm" disabled>'+t('download','Download')+'</button></div><div class="foot"><span>'+t('publishing','Published after review')+'</span></div>')))},c=>L(repCat[c]))}
+
+function renderAll(){renderSoon();renderCaseSection();renderMw();renderSoc();renderUc();renderKc();renderCti();renderExp();renderCerts();renderArs();renderReps()}
+document.addEventListener('langchange',renderAll);
 </script>
 </body>
 </html>

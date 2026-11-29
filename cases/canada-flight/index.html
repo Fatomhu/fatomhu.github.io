@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canada Flight Investigation | Fatmah Alhusieen</title>
+<meta name="description" content="Drone forensics case: a flight that circled near an energy facility, broke the 400 ft limit and triggered an exclusion-circle avoidance. What the log proves, and what it does not.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/case.css">
+<script src="../../assets/js/i18n.js"></script>
+<style>
+/* Signature widget: an incident review. A scrubbable log timeline over documented altitude readings, then a board weighing three explanations. */
+.inc{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.ichart{padding:14px 14px 4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.ichart svg{width:100%;min-width:640px;height:auto;display:block;direction:ltr}
+.ax{stroke:#4a352e}.gridl{stroke:#3a2923}.axt{fill:#b89c93;font:500 10.5px var(--mono)}
+.lim400{stroke:#f07a7a;stroke-dasharray:6 4;stroke-width:1.4}.lim400t{fill:#f07a7a;font:500 10.5px var(--mono)}
+.over{fill:rgba(240,122,122,.07)}
+.apt circle{fill:#f4a3bd;stroke:#1b1210;stroke-width:2}
+.apt.hi circle{fill:#f07a7a}
+.apt.on circle{stroke:#f7ebe6;r:8}
+.etick{stroke-width:2}
+.etick.alt{stroke:#eab06e}.etick.daa{stroke:#c9a8f0}.etick.sys{stroke:#8fd3a6}.etick.pre{stroke:#b89c93}
+.etick.on{stroke-width:4}
+.hit{fill:transparent;cursor:pointer}
+.rail{display:grid;grid-template-columns:1fr 1.1fr}
+@media (max-width:900px){.rail{grid-template-columns:1fr}}
+.elist{list-style:none;margin:0;padding:10px;display:grid;gap:3px;max-height:430px;overflow:auto;border-inline-end:1px solid var(--line)}
+@media (max-width:900px){.elist{border-inline-end:0;border-bottom:1px solid var(--line);max-height:300px}}
+.elist button{width:100%;display:grid;grid-template-columns:70px 10px 1fr;gap:10px;align-items:start;text-align:start;background:none;border:1px solid transparent;border-radius:8px;padding:7px 9px;color:var(--soft);font-size:.86rem}
+.elist button:hover{background:var(--well)}
+.elist button[aria-current="true"]{border-color:var(--tag);background:var(--well);color:var(--ink)}
+.elist time{font-family:var(--mono);font-size:.74rem;color:var(--muted);direction:ltr;text-align:start}
+.elist .d{width:9px;height:9px;border-radius:50%;margin-top:5px}
+.d.alt{background:#eab06e}.d.daa{background:#c9a8f0}.d.sys{background:#8fd3a6}.d.pre{background:#b89c93}
+.edet{padding:18px;display:grid;gap:12px;align-content:start}
+.edet h3{font-size:1.2rem}
+.edet .read{border-inline-start:3px solid var(--tag);padding:8px 14px;background:var(--well);border-radius:6px;font-size:.9rem;color:var(--soft)}
+.kv2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kv2 div{background:var(--well);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kv2 dt{font-family:var(--mono);font-size:.66rem;color:var(--muted);text-transform:uppercase}
+.kv2 dd{margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.inote{font-size:.78rem;color:var(--muted);padding:10px 16px;border-top:1px solid var(--line)}
+.ilegend{display:flex;flex-wrap:wrap;gap:14px;font-family:var(--mono);font-size:.7rem;color:var(--muted);padding:4px 4px 10px}
+.ilegend i{display:inline-block;width:10px;height:3px;margin-inline-end:6px;vertical-align:middle}
+
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:900px){.board{grid-template-columns:1fr}}
+.hcard{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px;display:grid;gap:10px;align-content:start;text-align:start;cursor:pointer;color:inherit;font:inherit}
+.hcard[aria-pressed="true"]{border-color:var(--tag);background:#2c1c18}
+.hcard h3{font-size:1.1rem}
+.hcard .verdict{font-family:var(--mono);font-size:.7rem;padding:3px 9px;border-radius:999px;border:1px solid currentColor;justify-self:start}
+.v-lead{color:var(--tag)}.v-weak{color:var(--muted)}.v-part{color:var(--warn)}
+.hdet{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.hdet{grid-template-columns:1fr}}
+.hdet .panel h4{font-family:var(--mono);font-size:.72rem;font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.for h4{color:var(--ok)}.against h4{color:var(--warn)}
+.for li::before{background:var(--ok)!important}.against li::before{background:var(--warn)!important}
+.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.need div{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:.9rem;color:var(--soft)}
+.need b{display:block;color:var(--ink);margin-bottom:2px}
+.escal{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:20px}
+.escal .yes{font-family:var(--display);font-size:2rem;font-weight:800;color:var(--tag);line-height:1}
+html[lang="ar"] .escal .yes{font-family:var(--arabic)}
+.escal p{color:var(--soft)}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand ltr" href="../../index.html">fatmah<b>@</b>dfir:~$</a>
+    <div class="navr">
+      <div class="navlinks"><a href="../../index.html#cases" data-i18n="nav.back">All case files</a></div>
+      <button class="langbtn" type="button" lang="ar">العربية</button>
+    </div>
+  </div>
+</nav>
+
+<header class="case-hero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../../index.html#cases" data-i18n="crumb">Portfolio / Case files</a> / DF-02 · Canada Flight Investigation</div>
+    <h1 data-i18n="h1">Circles over an energy site, and a 0 m exclusion alert</h1>
+    <p class="hook" data-i18n="hook">A flight log showed an aircraft looping over the same area near refining and storage facilities, breaking the 400 ft limit again and again, and triggering an exclusion-circle avoidance. Was it a fault, reconnaissance, or an approach to a protected zone? And what can the log actually prove?</p>
+    <div class="banner" role="note" style="margin-top:18px;max-width:820px"><b>ⓘ</b><span data-i18n="lab"><b>Training lab.</b> This investigation was carried out on lab evidence during Tuwaiq Academy's Advanced Cybercrime and Digital Forensics Bootcamp. It is not an official investigation of a real case.</span></div>
+    <div class="cstrip ltr"><span>CASE <b>DF-02</b></span><span>Canada Flight Investigation</span><span>Drone Forensics · Incident analysis</span><span>Tuwaiq Academy · <b>2026</b></span><span>AirData flight log</span></div>
+  </div>
+</header>
+
+<nav class="localnav" aria-label="Case sections"><div class="wrap">
+  <a href="#brief" data-i18n="ln.1">Briefing</a><a href="#timeline" data-i18n="ln.2">Incident timeline</a><a href="#call" data-i18n="ln.3">Your call</a><a href="#board" data-i18n="ln.4">Three explanations</a><a href="#qa" data-i18n="ln.5">Findings</a><a href="#missing" data-i18n="ln.6">Missing evidence</a><a href="#conclusion" data-i18n="ln.7">Conclusion</a><a href="#evidence" data-i18n="ln.8">All evidence</a>
+</div></nav>
+
+<main>
+<section class="cs" id="brief">
+  <div class="wrap brief">
+    <div class="prose">
+      <span class="k" data-i18n="b.k">Briefing</span>
+      <h2 data-i18n="b.h">What caught the eye first</h2>
+      <p data-i18n="b.p1">The first unusual sign was the shape of the path on the map: many loops and repeated circular passes over roughly the same area, instead of a direct route. On its own that does not prove malicious activity, but it is behaviour worth explaining.</p>
+      <p data-i18n="b.p2">Other signs added to it: no visible camera or media use in the available data despite the repeated passes, and altitude warnings that started mid-flight and kept coming back. Before take-off, PreArm messages also appeared (Rangefinder 1 Not Detected, Motors Emergency Stopped), although the aircraft later armed and flew, and nothing in the data ties them to the later behaviour.</p>
+    </div>
+    <div>
+      <button class="ev-img" type="button" data-ev="C01"><img src="img/overview-map.webp" alt="AirData overview: looping path over the same area next to an industrial site"></button>
+      <p class="cap" data-i18n="b.cap">AirData overview: repeated loops over the same area, next to storage tanks.</p>
+    </div>
+  </div>
+</section>
+
+<section class="cs" id="timeline">
+  <div class="wrap">
+    <span class="k" data-i18n="t.k">Incident timeline</span>
+    <h2 data-i18n="t.h">Replay the log</h2>
+    <p class="lead" data-i18n="t.p">Altitude points are only the readings documented in my report; nothing is interpolated between them. Ticks along the bottom are log events. Pick any event to see the reading, the original screenshot and what it means.</p>
+    <div class="inc">
+      <div class="ichart">
+        <svg id="isvg" viewBox="0 0 760 330" role="img" aria-labelledby="isvgT"><title id="isvgT">Documented altitude readings against the 400 ft limit, with log events over flight time</title></svg>
+        <div class="ilegend"><span><i style="background:#eab06e"></i><span data-i18n="lg.alt">altitude warning</span></span><span><i style="background:#c9a8f0"></i><span data-i18n="lg.daa">PlaneDAA / exclusion circle</span></span><span><i style="background:#8fd3a6"></i><span data-i18n="lg.sys">system / landing</span></span><span><i style="background:#b89c93"></i><span data-i18n="lg.pre">pre-flight</span></span></div>
+      </div>
+      <div class="rail">
+        <ul class="elist" id="elist"></ul>
+        <div class="edet" id="edet" aria-live="polite"></div>
+      </div>
+      <p class="inote" data-i18n="t.note">Times are flight-log time (mm:ss) from AirData. Readings of 416.6, 443.1 and 459.2 ft between 20:06 and 21:07 are mentioned in the report without exact times, so they are not plotted.</p>
+      <div class="inote" style="display:grid;gap:6px"><b style="color:var(--ink)" data-i18n="ref.h">Two altitude references, kept apart</b><span data-i18n="ref.1">Altitude: height relative to the take-off point. All plotted readings and the aircraft's "max 400 feet" messages use this reference (max 513.3 ft at 21:07).</span><span data-i18n="ref.2">Height above ground level (AGL): height above the terrain below the aircraft. It is reported only as a maximum of 692 ft, without a timeline, so it is not plotted.</span><span data-i18n="ref.3">Canada's general limit (CAR 901.25) is expressed in AGL. The chart shows breaches of the aircraft's own 400 ft altitude threshold, not a full AGL compliance check.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="cs" id="call">
+  <div class="wrap"><div class="challenge" id="challenge"></div></div>
+</section>
+
+<section class="cs" id="board">
+  <div class="wrap">
+    <span class="k" data-i18n="h.k">Assessment</span>
+    <h2 data-i18n="h.h">Three explanations, weighed on evidence only</h2>
+    <p class="lead" data-i18n="h.p">The case asked whether the behaviour looks more like an operational fault, reconnaissance, or an approach to a protected area. Pick one to see what supports it and what works against it.</p>
+    <div class="board" id="hboard"></div>
+    <div class="hdet" id="hdet"></div>
+  </div>
+</section>
+
+<section class="cs">
+  <div class="wrap">
+    <span class="k" data-i18n="q.k">Findings</span>
+    <h2 data-i18n="q.h">The investigation questions</h2>
+    <div class="qa" id="qa"></div>
+  </div>
+</section>
+
+<section class="cs" id="missing">
+  <div class="wrap">
+    <span class="k" data-i18n="m.k">Limits</span>
+    <h2 data-i18n="m.h">What is needed before calling it a threat</h2>
+    <div class="need" id="need"></div>
+    <div class="escal" style="margin-top:22px" id="escal"></div>
+  </div>
+</section>
+
+<section class="cs" id="conclusion">
+  <div class="wrap">
+    <span class="k" data-i18n="c.k">Conclusion</span>
+    <h2 data-i18n="c.h">Final assessment</h2>
+    <div class="concl" id="concl"></div>
+  </div>
+</section>
+
+<section class="cs" id="evidence">
+  <div class="wrap">
+    <span class="k" data-i18n="g.k">Evidence gallery</span>
+    <h2 data-i18n="g.h">All screenshots from the report</h2>
+    <div class="gallery" id="gallery"></div>
+    <div class="report" style="margin-top:26px"><p data-i18n="r.p">Full report (PDF, 6 pages): ready for review and will be added after approval.</p><span class="btn sm" aria-disabled="true" style="opacity:.5" data-i18n="r.b">Report pending</span></div>
+  </div>
+</section>
+
+<section class="cs" style="border-bottom:0">
+  <div class="wrap nextcase"><a class="btn" href="../dji-phantom/index.html" data-i18n="nx.prev">← Previous case: DJI Phantom</a><a class="btn" href="../../index.html#cases" data-i18n="nx.back">All case files</a></div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Fatmah Alhusieen</span><em data-i18n="foot.q">Turning curiosity into investigation, and investigation into stronger security.</em></div></footer>
+
+<script>
+window.I18N={ar:{
+ 'nav.back':'كل التحقيقات','lab':'<b>مختبر تدريبي.</b> أُجري هذا التحقيق على أدلة مختبرية ضمن معسكر أكاديمية طويق المتقدم في الجرائم السيبرانية والتحقيق الجنائي الرقمي، وليس تحقيقًا رسميًا في قضية حقيقية.','crumb':'البورتفوليو / التحقيقات',
+ 'h1':'دوائر فوق منشأة طاقة، وتنبيه استبعاد عند 0 m',
+ 'hook':'سجل رحلة يُظهر طائرة تدور فوق المنطقة نفسها قرب منشآت تكرير وتخزين، وتتجاوز حد 400 ft مرارًا، ثم تُطلق تفادي دائرة استبعاد. هل هو خلل تشغيلي أم استطلاع أم اقتراب من منطقة محمية؟ وما الذي يستطيع السجل إثباته فعلًا؟',
+ 'ln.1':'الإحاطة','ln.2':'التسلسل الزمني','ln.3':'دورك','ln.4':'ثلاثة تفسيرات','ln.5':'النتائج','ln.6':'الأدلة الناقصة','ln.7':'الاستنتاج','ln.8':'كل الأدلة',
+ 'b.k':'الإحاطة','b.h':'أول ما لفت الانتباه','b.p1':'أول مؤشر غير طبيعي كان شكل المسار على الخريطة: عدد كبير من اللفات والمسارات الدائرية المتكررة فوق المنطقة نفسها تقريبًا بدلًا من مسار مباشر. هذا النمط لا يثبت وحده نشاطًا ضارًا، لكنه سلوك يستحق التحقيق.',
+ 'b.p2':'ودعمت ذلك مؤشرات أخرى: عدم وجود استخدام ظاهر للكاميرا أو الوسائط في البيانات المتاحة رغم المسارات المتكررة، وتحذيرات ارتفاع بدأت أثناء الرحلة وتكررت. وقبل الإقلاع ظهرت رسائل PreArm مثل Rangefinder 1 Not Detected وMotors Emergency Stopped، إلا أن الطائرة تمكنت لاحقًا من التسليح والإقلاع، ولا يوجد في البيانات ما يربط هذه الرسائل بالسلوك اللاحق.',
+ 'b.cap':'نظرة AirData العامة: لفات متكررة فوق المنطقة نفسها بجوار خزانات.',
+ 't.k':'التسلسل الزمني للحادثة','t.h':'أعد تشغيل السجل','t.p':'نقاط الارتفاع هي القراءات الموثقة في تقريري فقط، دون أي قيم مقدّرة بينها. العلامات أسفل المخطط أحداث السجل. اختر أي حدث لعرض القراءة واللقطة الأصلية ومعناها.',
+ 'lg.alt':'تحذير ارتفاع','lg.daa':'PlaneDAA / دائرة الاستبعاد','lg.sys':'النظام / الهبوط','lg.pre':'ما قبل الإقلاع',
+ 't.note':'الأوقات هي زمن سجل الرحلة (دقيقة:ثانية) من AirData. القراءات 416.6 و443.1 و459.2 ft بين 20:06 و21:07 مذكورة في التقرير دون توقيت دقيق، لذلك لم تُرسم.','ref.h':'مرجعان للارتفاع، كلٌّ على حدة','ref.1':'الارتفاع: نسبةً إلى نقطة الإقلاع. جميع القراءات المرسومة ورسائل الطائرة "max 400 feet" بهذا المرجع (أقصى قيمة 513.3 ft عند 21:07).','ref.2':'الارتفاع عن سطح الأرض (AGL): فوق التضاريس أسفل الطائرة. مسجل كقيمة قصوى فقط 692 ft دون تسلسل زمني، لذلك لم يُرسم.','ref.3':'الحد العام في كندا (CAR 901.25) يُقاس بـ AGL. يعرض المخطط تجاوزات حد الارتفاع 400 ft في رسائل الطائرة نفسها، وليس تحققًا كاملًا من الامتثال بـ AGL.',
+ 'h.k':'التقييم','h.h':'ثلاثة تفسيرات، موزونة بالأدلة فقط','h.p':'سألت القضية إن كان السلوك أقرب إلى خلل تشغيلي أم استطلاع أم اقتراب من منطقة محمية. اختر تفسيرًا لترى ما يدعمه وما يعارضه.',
+ 'q.k':'النتائج','q.h':'أسئلة التحقيق','m.k':'الحدود','m.h':'ما المطلوب قبل وصف الرحلة بأنها تهديد','c.k':'الاستنتاج','c.h':'التقييم النهائي',
+ 'g.k':'معرض الأدلة','g.h':'كل لقطات التقرير','r.p':'التقرير الكامل (PDF، 6 صفحات): جاهز للمراجعة ويُضاف بعد الموافقة.','r.b':'التقرير قيد الموافقة',
+ 'nx.prev':'→ القضية السابقة: DJI Phantom','nx.back':'كل التحقيقات','foot.q':'من الفضول إلى التحقيق، ومن التحقيق إلى أمن أقوى.'
+}};
+const X=(en,ar)=>({en,ar});
+window.CASE={
+ evidence:{
+  'C01':{src:'img/overview-map.webp',cap:X('AirData overview: looping flight path next to an industrial site.','نظرة AirData العامة: مسار دائري بجوار موقع صناعي.'),note:X('<b>Look at:</b> the yellow track. Instead of a route from A to B, it loops repeatedly over the same strip beside the storage tanks. This shape was the first indicator in the case.','<b>انظر إلى:</b> المسار الأصفر. بدلًا من مسار من نقطة إلى أخرى، يدور مرارًا فوق الشريط نفسه بجوار الخزانات. هذا الشكل كان أول مؤشر في القضية.')},
+  'C02':{src:'img/3d-player-map.webp',cap:X('AirData 3D player: event markers clustered over the same area.','مشغل 3D في AirData: علامات الأحداث متجمعة فوق المنطقة نفسها.')},
+  'C03':{src:'img/prearm.webp',cap:X('00m 00s · PreArm: Rangefinder 1 Not Detected; waiting for terrain data.','00m 00s · PreArm: Rangefinder 1 غير مكتشف، وانتظار بيانات التضاريس.')},
+  'C04':{src:'img/warn-381.webp',note:X('<b>Look at:</b> the columns are flight time, altitude, distance from Home, type and message. At 12m 51s the aircraft is at 383.7 ft and 1,113 ft from Home when the first altitude warning fires.','<b>انظر إلى:</b> الأعمدة هي زمن الرحلة والارتفاع والمسافة من Home والنوع والرسالة. عند 12m 51s كانت الطائرة على 383.7 ft وعلى بعد 1,113 ft من Home عند ظهور أول تحذير ارتفاع.'),cap:X('12m 51s · 383.7 ft · Warning altitude is 381 feet.','12m 51s · 383.7 ft · تحذير الارتفاع 381 قدمًا.')},
+  'C05':{src:'img/alt-410.webp',cap:X('19m 00s · 409.0 ft · Altitude 410 feet too high, max 400 feet (×2).','19m 00s · 409.0 ft · الارتفاع 410 أقدام أعلى من الحد 400 قدم (مرتان).')},
+  'C06':{src:'img/planedaa-enabled.webp',cap:X('19m 34s · 381.6 ft · PlaneDAA enabled.','19m 34s · 381.6 ft · تفعيل PlaneDAA.')},
+  'C07':{src:'img/alt-447.webp',cap:X('21m 00s · 444.8 ft · Altitude 447 feet too high, max 400 feet.','21m 00s · 444.8 ft · الارتفاع 447 قدمًا أعلى من الحد 400 قدم.')},
+  'C08':{src:'img/max-agl.webp',note:X('<b>Look at:</b> two numbers on one line with different references: 513.3 ft is altitude relative to take-off; 692 ft is the maximum height above ground (AGL). They are not interchangeable.','<b>انظر إلى:</b> رقمان في سطر واحد بمرجعين مختلفين: 513.3 ft ارتفاع نسبةً إلى نقطة الإقلاع، و692 ft أقصى ارتفاع عن سطح الأرض (AGL)، ولا يصح استبدال أحدهما بالآخر.'),cap:X('21m 07s · 513.3 ft · Max Height Above Ground Level (AGL): 692 ft.','21m 07s · 513.3 ft · أقصى ارتفاع عن سطح الأرض: 692 ft.')},
+  'C09':{src:'img/avoiding-0m.webp',note:X('<b>Look at:</b> "Excl. Circle distance 0 m" while PlaneDAA is AVOIDING. It shows the aircraft reached the exclusion circle and the avoidance logic acted. The log carries no boundary coordinates, so it cannot show whether the aircraft crossed inside.','<b>انظر إلى:</b> "Excl. Circle distance 0 m" أثناء حالة AVOIDING. يوضح أن الطائرة وصلت إلى دائرة الاستبعاد وأن منطق التفادي عمل. ولا يحتوي السجل إحداثيات الحدود، فلا يبيّن إن كانت الطائرة عبرت إلى الداخل.'),cap:X('22m 08s · 133.0 ft · PlaneDAA AVOIDING: Excl. Circle distance 0 m.','22m 08s · 133.0 ft · PlaneDAA في حالة تفادٍ: مسافة دائرة الاستبعاد 0 m.')},
+  'C10':{src:'img/voltage-drop.webp',note:X('<b>Look at:</b> the voltage-drop column. The largest value, 0.10 V, falls on 22m 08s, the same second as the avoidance event. Current values are not shown clearly enough to confirm a current rise.','<b>انظر إلى:</b> عمود هبوط الجهد. أكبر قيمة 0.10 V تقع عند 22m 08s، في الثانية نفسها لحدث التفادي. ولا تظهر قيم التيار بوضوح كافٍ لتأكيد ارتفاعه.'),cap:X('22m 08s · 132.7 ft · largest voltage drop: 0.10 V.','22m 08s · 132.7 ft · أكبر هبوط في الجهد: 0.10 V.')},
+  'C11':{src:'img/final-events.webp',note:X('<b>Look at:</b> the sequence after the avoidance: battery 70%, a 1.11 s downlink loss, landing gear deploy, then "Circle done". Battery and signal do not point to a forced return.','<b>انظر إلى:</b> التسلسل بعد التفادي: البطارية 70%، ثم فقد اتصال 1.11 ثانية، ثم إنزال عجلات الهبوط، ثم "Circle done". البطارية والإشارة لا تشيران إلى عودة اضطرارية.'),cap:X('22m 08s – 22m 45s: avoidance, 70% battery, 1.11 s downlink loss, landing gear deploy, circle done.','من 22m 08s إلى 22m 45s: التفادي، والبطارية 70%، وفقد الاتصال 1.11 ثانية، وإنزال عجلات الهبوط، وانتهاء الدائرة.')},
+  'C12':{src:'img/circle-done.webp',cap:X('22m 45s · 4.1 ft · PlaneDAA AVOIDING: Excl. Circle distance 0 m. Circle done.','22m 45s · 4.1 ft · PlaneDAA في حالة تفادٍ: المسافة 0 m، وانتهاء الدائرة.')}
+ },
+ qa:[
+  {q:X('What was the first abnormal security indicator?','ما أول مؤشر أمني غير طبيعي ظهر في الرحلة؟'),a:X('The path shape: many loops and repeated circular passes over roughly the same area. Supporting signs were no visible camera/media use and repeated altitude warnings starting at 12:51 (381 ft).','شكل المسار: لفات كثيرة ومسارات دائرية متكررة فوق المنطقة نفسها تقريبًا. ودعمته مؤشرات أخرى مثل غياب الاستخدام الظاهر للكاميرا وتحذيرات ارتفاع متكررة بدأت عند 12:51 (381 ft).'),ev:['C01','C04']},
+  {q:X('What does "Excl. Circle distance 0 m" mean?','ماذا يعني وصول Excl. Circle distance إلى 0 m؟'),a:X('Excl. Circle is an Exclusion Circle that PlaneDAA avoids. At 22:08 the distance to it reached zero while PlaneDAA was in AVOIDING state.','تعني Exclusion Circle، وهي دائرة استبعاد يتعامل معها نظام PlaneDAA لتجنب منطقة معينة. عند 22:08 وصلت المسافة المسجلة إلى الصفر بينما كان النظام في حالة AVOIDING.'),ev:['C09']},
+  {q:X('Did the aircraft actually enter the restricted area?','هل دخلت الطائرة المنطقة المقيدة فعليًا أم اقتربت منها فقط؟'),a:X('It cannot be proven. The log shows interaction with the exclusion circle and an avoidance (22:08, then "Circle done" at 22:45), but it holds no zone boundaries or coordinates to show the aircraft crossed inside. The precise conclusion: it reached the edge of the circle; actual entry is unproven.','لا يمكن إثباته. يُظهر السجل تفاعلًا مع دائرة الاستبعاد وتنفيذ تفادٍ (22:08 ثم Circle done عند 22:45)، لكنه لا يحتوي حدود المنطقة أو إحداثياتها لإثبات تجاوزها. الاستنتاج الأدق: وصلت الطائرة إلى حد الدائرة، والاختراق الفعلي غير مثبت.'),ev:['C09','C12']},
+  {q:X('Why did it switch to RTL and back to FBWA?','لماذا تحولت الطائرة إلى RTL ثم عادت إلى FBWA؟'),a:X('The data has no full mode-change log tied to pilot/RC inputs, so the cause cannot be determined. Battery does not support a low-battery RTL (about 70% near the end, 68% at landing), and signal was very good most of the flight. One possibility is that the operator was steering the route without a fixed target, closer to a research or survey purpose.','لا تحتوي البيانات على سجل كامل لتغيير الأوضاع مع مدخلات المشغل، لذلك لا يمكن تحديد السبب قطعيًا. والبطارية لا تدعم فرضية RTL بسبب انخفاضها (نحو 70% قرب النهاية و68% عند الهبوط)، وكانت قوة الإشارة جيدة جدًا معظم الرحلة. وقد يكون السبب تحكم المشغل في المسار دون هدف محدد، بما يرجح غرضًا بحثيًا أو استطلاعيًا.'),ev:['C11']},
+  {q:X('Were the mode changes automatic or by the operator?','هل كان تغير أوضاع الطيران تلقائيًا أم بتدخل المشغل؟'),a:X('Not determinable from the available data. It could be an operator mode change, or autopilot/failsafe logic. Proving it needs RC inputs, MAVLink/GCS command logs and detailed mode-change events.','لا يمكن تحديده من البيانات المتاحة. قد يكون تغييرًا من المشغل، أو منطق تشغيل أو Failsafe بحسب الإعدادات. ويتطلب الإثبات مراجعة RC Inputs وسجلات MAVLink/GCS وأحداث تغيير الأوضاع التفصيلية.'),ev:[]},
+  {q:X('Is there a LOITER pattern over a specific spot?','هل يوجد نمط LOITER فوق موقع محدد؟ وكم استمر؟'),a:X('The map shows circular, repeated passes over the same area, especially around one point, which is worth investigating. But there is no flight-mode log proving LOITER mode, so its duration cannot be calculated. It can be described as a spatial loitering pattern.','تُظهر الخريطة مسارات دائرية ومرورًا متكررًا فوق المنطقة نفسها، خصوصًا حول نقطة معينة، وهذا يستحق التحقيق. لكن لا يوجد سجل Flight Mode يثبت الدخول في وضع LOITER، فلا يمكن حساب مدته. ويمكن وصفه بنمط تحويم مكاني (Spatial Loitering Pattern).'),ev:['C01','C02']},
+  {q:X('Was the altitude breach accidental or repeated?','هل كان تجاوز الارتفاع عرضيًا أم متكررًا؟'),a:X('Repeated. Warnings at 12:51 (381 ft), 14:30 (380), 15:34 (378), 18:46 (379, three times), then 19:00 "410 feet too high, max 400" and 21:00 "447 feet too high", with a maximum altitude of 513.3 ft at 21:07 (relative to take-off; max AGL was recorded separately as 692 ft). Canada\'s general limit for drones is 400 ft AGL under CAR 901.25, but a legal violation cannot be stated without checking for a special authorization such as an SFOC-RPAS.','متكرر. تحذيرات عند 12:51 (381 ft) و14:30 (380) و15:34 (378) و18:46 (379، ثلاث مرات)، ثم 19:00 "410 أقدام أعلى من الحد 400" و21:00 "447 قدمًا"، وأقصى ارتفاع 513.3 ft عند 21:07 (نسبةً إلى نقطة الإقلاع، بينما سُجّل أقصى AGL منفصلًا 692 ft). الحد العام للطائرات المسيّرة في كندا 400 ft AGL وفق CAR 901.25، لكن لا يمكن الجزم بمخالفة قانونية دون التحقق من وجود تصريح خاص مثل SFOC-RPAS.'),ev:['C04','C05','C07','C08']},
+  {q:X('What coincided with the current rise and voltage drop?','ما الحدث الذي تزامن مع ارتفاع التيار وهبوط الجهد؟'),a:X('The largest voltage drop, 0.10 V at 22:08, matches the "PlaneDAA AVOIDING: Excl. Circle distance 0 m" event, at about 133 ft and 454 ft from Home. Current values are not shown clearly enough to confirm the current rise.','أكبر هبوط في الجهد 0.10 V عند 22:08 يتزامن مع حدث PlaneDAA AVOIDING عند مسافة 0 m، والطائرة على ارتفاع نحو 133 ft وعلى بعد نحو 454 ft من Home. أما قيم التيار فلا تظهر بشكل كافٍ لتأكيد ارتفاعه.'),ev:['C10','C09']},
+  {q:X('Any sign of trying to bypass a geofence or operational limits?','هل توجد مؤشرات على محاولة تجاوز Geofence أو قيود تشغيلية؟'),a:X('There are signs of reaching and interacting with a restriction: PlaneDAA enabled at 19:34, AVOIDING at 0 m at 22:08, "Circle done" at 22:45, plus repeated breaches of the 400 ft limit. There is no direct evidence of a deliberate attempt to disable or bypass the geofence.','توجد مؤشرات على الوصول إلى قيد والتفاعل معه: تفعيل PlaneDAA عند 19:34، والتفادي عند 0 m عند 22:08، وCircle done عند 22:45، إضافة إلى تجاوزات متكررة لحد 400 ft. لكن لا يوجد دليل مباشر على محاولة متعمدة لتعطيل Geofence أو تجاوزه.'),ev:['C06','C09','C12']}
+ ],
+ challenge:{q:X('At 22:08 the log reads "PlaneDAA AVOIDING: Excl. Circle distance 0 m". Did the aircraft enter the restricted zone?','عند 22:08 يقرأ السجل: "PlaneDAA AVOIDING: Excl. Circle distance 0 m". هل دخلت الطائرة المنطقة المقيدة؟'),
+  options:[X('Yes: 0 m means it was inside the circle.','نعم: 0 m تعني أنها كانت داخل الدائرة.'),X('It reached the edge of the exclusion circle, but entry cannot be proven without the zone boundary and coordinates.','وصلت إلى حد دائرة الاستبعاد، لكن لا يمكن إثبات الدخول دون حدود المنطقة وإحداثياتها.'),X('No: the aircraft never interacted with any restriction.','لا: لم تتفاعل الطائرة مع أي قيد.')],answer:1,
+  reveal:X('<b>My finding:</b> the log proves interaction with the exclusion circle and an avoidance manoeuvre (22:08, then "Circle done" at 22:45). It does not contain the zone\'s boundaries, so crossing inside is unproven. The precise statement: the aircraft reached the circle\'s edge.','<b>ما توصلت إليه:</b> يثبت السجل التفاعل مع دائرة الاستبعاد وتنفيذ التفادي (22:08 ثم Circle done عند 22:45)، لكنه لا يحتوي حدود المنطقة، فالاختراق الفعلي غير مثبت. العبارة الأدق: وصلت الطائرة إلى حد الدائرة.')}
+};
+</script>
+<script src="../../assets/js/case.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),L=CL,esc=cesc;
+function X(en,ar){return{en,ar}}
+/* events: [sec, altitude or null, home dist or null, kind, title, reading, evidence] — from the report's timeline and screenshots */
+const E=[
+ [0,10.5,0,'pre',X('PreArm checks','فحوصات ما قبل التسليح'),X('PreArm messages: Rangefinder 1 Not Detected, Motors Emergency Stopped. The aircraft later armed and took off; nothing ties these to the later behaviour.','رسائل PreArm: Rangefinder 1 Not Detected وMotors Emergency Stopped. تمكنت الطائرة لاحقًا من التسليح والإقلاع، ولا يوجد ما يربط هذه الرسائل بالسلوك اللاحق.'),'C03'],
+ [713,null,null,'sys',X('Take-off (≈ 11:53)','بدء الإقلاع الفعلي (≈ 11:53)'),X('Actual take-off begins, per the flight timeline.','بدء الإقلاع الفعلي حسب التسلسل الزمني للرحلة.'),null],
+ [771,383.7,1113,'alt',X('First altitude warning','أول تحذير ارتفاع'),X('"Warning altitude is 381 feet". The start of a repeated pattern, not a one-off.','"Warning altitude is 381 feet". بداية نمط متكرر وليس حدثًا منفردًا.'),'C04'],
+ [870,null,null,'alt',X('Altitude warning 380 ft','تحذير ارتفاع 380 ft'),X('Warning repeats at 14:30.','يتكرر التحذير عند 14:30.'),null],
+ [934,null,null,'alt',X('Altitude warning 378 ft','تحذير ارتفاع 378 ft'),X('Warning repeats at 15:34.','يتكرر التحذير عند 15:34.'),null],
+ [1126,null,null,'alt',X('Altitude warning 379 ft ×3','تحذير ارتفاع 379 ft ثلاث مرات'),X('Warning repeated three times at 18:46.','تكرر التحذير ثلاث مرات عند 18:46.'),null],
+ [1140,409.0,1485,'alt',X('Above the 400 ft limit','تجاوز حد 400 ft'),X('"Altitude 410 feet too high max 400 feet" (repeated 2 times).','"Altitude 410 feet too high max 400 feet" (تكرر مرتين).'),'C05'],
+ [1174,381.6,917,'daa',X('PlaneDAA enabled','تفعيل PlaneDAA'),X('The detect-and-avoid system is enabled mid-flight.','تفعيل نظام الكشف والتفادي أثناء الرحلة.'),'C06'],
+ [1260,444.8,1324,'alt',X('447 ft, too high','447 ft أعلى من الحد'),X('"Altitude 447 feet too high max 400 feet".','"Altitude 447 feet too high max 400 feet".'),'C07'],
+ [1267,513.3,1228,'alt',X('Maximum altitude','أقصى ارتفاع'),X('Max altitude 513.3 ft. AirData also records Max Height Above Ground Level 692 ft (different reference).','أقصى ارتفاع 513.3 ft، كما يسجل AirData أقصى ارتفاع عن سطح الأرض 692 ft (مرجع مختلف).'),'C08'],
+ [1328,133.0,454,'daa',X('AVOIDING · Excl. Circle 0 m','تفادٍ · دائرة الاستبعاد 0 m'),X('"PlaneDAA AVOIDING: Excl. Circle distance 0 m". At the same second, the largest voltage drop: 0.10 V.','"PlaneDAA AVOIDING: Excl. Circle distance 0 m"، وفي الثانية نفسها أكبر هبوط في الجهد: 0.10 V.'),'C09'],
+ [1331,130.3,452,'sys',X('Battery 70%','البطارية 70%'),X('Battery at 70%: low battery does not explain the behaviour.','البطارية 70%، فانخفاضها لا يفسر السلوك.'),'C11'],
+ [1347,78.5,249,'sys',X('Downlink data loss 1.11 s','فقد اتصال الإرسال 1.11 ثانية'),X('A brief 1.11 s downlink loss. Signal was otherwise steady at 99–100% for most of the flight.','فقد قصير للاتصال مدته 1.11 ثانية، بينما كانت الإشارة مستقرة عند 99–100% معظم الرحلة.'),'C11'],
+ [1361,9.8,102,'sys',X('Landing gear deploy','إنزال عجلات الهبوط'),X('"LandingGear: DEPLOY".','"LandingGear: DEPLOY".'),'C11'],
+ [1365,4.1,97,'daa',X('Circle done','انتهاء الدائرة'),X('"PlaneDAA AVOIDING: Excl. Circle distance 0 m. Circle done".','"PlaneDAA AVOIDING: Excl. Circle distance 0 m. Circle done".'),'C12'],
+ [1369,null,null,'sys',X('Near 0 ft · throttle disarmed (≈ 22:49)','قرب 0 ft · فصل المحركات (≈ 22:49)'),X('Altitude reaches near 0 ft and the throttle is disarmed. Landing battery ≈ 68%.','يصل الارتفاع قرب 0 ft ويُفصل المحرك، والبطارية عند الهبوط نحو 68%.'),null]
+];
+let sel=10;
+const W=760,H=330,ml=48,mr=16,mt=18,mb=56,T=1400,A=550;
+const xs=t=>ml+(t/T)*(W-ml-mr),ya=a=>mt+(1-a/A)*(H-mt-mb);
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function draw(){const ar=window.LANG==='ar';let h='';
+  h+='<rect class="over" x="'+ml+'" y="'+mt+'" width="'+(W-ml-mr)+'" height="'+(ya(400)-mt)+'"/>';
+  [0,100,200,300,400,500].forEach(v=>{h+='<line class="gridl" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ya(v)+'" y2="'+ya(v)+'"/><text class="axt" x="'+(ml-6)+'" y="'+(ya(v)+3)+'" text-anchor="end">'+v+'</text>'});
+  h+='<text class="axt" x="'+ml+'" y="'+(mt-5)+'">'+(ar?'الارتفاع فوق نقطة الإقلاع (ft)':'altitude above take-off (ft)')+'</text>';
+  h+='<line class="lim400" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ya(400)+'" y2="'+ya(400)+'"/><text class="lim400t" x="'+(ml+6)+'" y="'+(ya(400)-6)+'">'+(ar?'حد 400 ft في رسائل الطائرة':'400 ft threshold in the aircraft\'s own messages')+'</text>';
+  const by=H-mb+8;h+='<line class="ax" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+(H-mb)+'" y2="'+(H-mb)+'" stroke="#4a352e"/>';
+  [0,300,600,900,1200].forEach(t=>{h+='<text class="axt" x="'+xs(t)+'" y="'+(H-6)+'" text-anchor="middle">'+(t/60)+'m</text>'});
+  E.forEach((e,i)=>{h+='<line class="etick '+e[3]+(i===sel?' on':'')+'" x1="'+xs(e[0])+'" x2="'+xs(e[0])+'" y1="'+by+'" y2="'+(by+16)+'"/><rect class="hit" data-i="'+i+'" x="'+(xs(e[0])-5)+'" y="'+(by-2)+'" width="10" height="22"/>'});
+  E.forEach((e,i)=>{if(e[1]==null)return;h+='<g class="apt'+(e[1]>400?' hi':'')+(i===sel?' on':'')+'" data-i="'+i+'" tabindex="0" role="button" aria-label="'+fmt(e[0])+' '+e[1]+' ft" style="cursor:pointer"><circle cx="'+xs(e[0])+'" cy="'+ya(e[1])+'" r="5.5"/></g>'});
+  const s=E[sel];h+='<line x1="'+xs(s[0])+'" x2="'+xs(s[0])+'" y1="'+mt+'" y2="'+(H-mb)+'" stroke="#f4a3bd" stroke-dasharray="2 3"/>';
+  $('#isvg').innerHTML='<title id="isvgT">'+(ar?'قراءات الارتفاع الموثقة مقابل حد 400 ft مع أحداث السجل عبر زمن الرحلة':'Documented altitude readings against the 400 ft limit, with log events over flight time')+'</title>'+h;
+  $('#isvg').querySelectorAll('[data-i]').forEach(g=>{const go=()=>pick(+g.dataset.i);g.addEventListener('click',go);g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go()}})})}
+function list(){const ul=$('#elist');ul.innerHTML=E.map((e,i)=>'<li><button type="button" data-i="'+i+'"'+(i===sel?' aria-current="true"':'')+'><time>'+fmt(e[0])+'</time><span class="d '+e[3]+'"></span><span>'+esc(L(e[4]))+'</span></button></li>').join('');
+  ul.querySelectorAll('button').forEach(b=>b.onclick=()=>pick(+b.dataset.i));const c=ul.querySelector('[aria-current]');if(c)c.scrollIntoView({block:'nearest'})}
+function det(){const e=E[sel],ar=window.LANG==='ar';
+  $('#edet').innerHTML='<span class="k">'+(ar?'حدث':'Event')+' '+(sel+1)+' / '+E.length+'</span><h3>'+esc(L(e[4]))+'</h3><dl class="kv2 ltr"><div><dt>log time</dt><dd>'+fmt(e[0])+'</dd></div><div><dt>alt. above take-off</dt><dd>'+(e[1]==null?'—':e[1].toFixed(1)+' ft')+'</dd></div><div><dt>from home</dt><dd>'+(e[2]==null?'—':e[2].toLocaleString('en')+' ft')+'</dd></div></dl><p class="read">'+esc(L(e[5]))+'</p>'+(e[6]?evThumb(e[6]):'<p class="cap">'+(ar?'مذكور في التسلسل الزمني للتقرير دون لقطة مستقلة.':'Listed in the report timeline, without a separate screenshot.')+'</p>')+
+   '<div class="row"><button class="btn sm" type="button" id="ep"'+(sel===0?' disabled':'')+'>'+(ar?'→ السابق':'← Previous')+'</button><button class="btn sm primary" type="button" id="en"'+(sel===E.length-1?' disabled':'')+'>'+(ar?'التالي ←':'Next →')+'</button></div>';
+  $('#ep').onclick=()=>pick(sel-1);$('#en').onclick=()=>pick(sel+1)}
+function pick(i){sel=i;draw();list();det()}
+
+const H3=[
+ {id:'fault',t:X('Operational fault','خلل تشغيلي'),v:'weak',vl:X('Less consistent','أقل اتساقًا'),
+  f:[X('PreArm messages before take-off (Rangefinder Not Detected, Motors Emergency Stopped).','رسائل PreArm قبل الإقلاع (Rangefinder Not Detected وMotors Emergency Stopped).'),X('A 1.11 s downlink loss near the end.','فقد اتصال لمدة 1.11 ثانية قرب النهاية.')],
+  a:[X('The aircraft armed and flew normally after the PreArm messages; nothing links them to the behaviour.','تسلحت الطائرة وطارت بعد رسائل PreArm، ولا يوجد ما يربطها بالسلوك.'),X('Battery ~70% near the end, ~68% at landing.','البطارية نحو 70% قرب النهاية ونحو 68% عند الهبوط.'),X('Signal steady at 99–100% for most of the flight.','الإشارة مستقرة عند 99–100% معظم الرحلة.'),X('The flight continued for its full duration with repeated patterns.','استمرت الرحلة كامل مدتها مع أنماط متكررة.')]},
+ {id:'recon',t:X('Reconnaissance','استطلاع'),v:'part',vl:X('Possible, unproven','محتمل وغير مثبت'),
+  f:[X('Repeated circular passes over the same area (spatial loitering pattern).','مرور دائري متكرر فوق المنطقة نفسها (نمط تحويم مكاني).'),X('Flight near an industrial area with refining, storage and transport of energy products.','الرحلة في محيط منطقة صناعية تضم منشآت تكرير وتخزين ونقل منتجات الطاقة.')],
+  a:[X('No flight-mode log proving LOITER mode.','لا يوجد سجل أوضاع طيران يثبت وضع LOITER.'),X('No photos or videos in the data to show a target.','لا توجد صور أو فيديو في البيانات تُظهر هدفًا.'),X('Mission plan unknown: circular paths may be part of a test or project.','خطة المهمة غير معروفة، وقد تكون المسارات الدائرية جزءًا من اختبار أو مشروع.')]},
+ {id:'approach',t:X('Approach to a protected area','اقتراب من منطقة محمية'),v:'lead',vl:X('Closest to the evidence','الأقرب للأدلة'),
+  f:[X('PlaneDAA enabled at 19:34.','تفعيل PlaneDAA عند 19:34.'),X('PlaneDAA AVOIDING with Excl. Circle distance 0 m at 22:08.','حالة AVOIDING مع مسافة دائرة الاستبعاد 0 m عند 22:08.'),X('"Circle done" at 22:45.','ظهور Circle done عند 22:45.'),X('Repeated breaches of the recorded 400 ft limit.','تجاوزات متكررة لحد 400 ft المسجل.'),X('Repeated, circular paths over a specific area.','مسارات دائرية متكررة فوق منطقة محددة.')],
+  a:[X('No zone boundaries or coordinates: actual entry is unproven.','لا توجد حدود أو إحداثيات للمنطقة، فالدخول الفعلي غير مثبت.'),X('Operator intent cannot be proven from the log.','لا يمكن إثبات نية المشغل من السجل.')]}
+];
+let hs='approach';
+function board(){const ar=window.LANG==='ar';$('#hboard').innerHTML=H3.map(h=>'<button type="button" class="hcard" aria-pressed="'+(h.id===hs)+'" data-h="'+h.id+'"><span class="verdict v-'+h.v+'">'+esc(L(h.vl))+'</span><h3>'+esc(L(h.t))+'</h3><span class="mono muted">'+h.f.length+' '+(ar?'مؤشرات داعمة':'for')+' · '+h.a.length+' '+(ar?'مؤشرات معارضة':'against')+'</span></button>').join('');
+  $('#hboard').querySelectorAll('.hcard').forEach(b=>b.onclick=()=>{hs=b.dataset.h;board()});
+  const h=H3.find(x=>x.id===hs);$('#hdet').innerHTML='<div class="panel for"><h4>'+(ar?'ما يدعمه':'Supports it')+'</h4><ul class="ticks">'+h.f.map(x=>'<li>'+esc(L(x))+'</li>').join('')+'</ul></div><div class="panel against"><h4>'+(ar?'ما يضعفه':'Works against it')+'</h4><ul class="ticks">'+h.a.map(x=>'<li>'+esc(L(x))+'</li>').join('')+'</ul></div>'}
+function need(){const ar=window.LANG==='ar';const n=[[X('Exclusion circle boundaries','حدود دائرة الاستبعاد'),X('Its coordinates, to compare against the GPS path.','إحداثياتها لمقارنتها بمسار GPS.')],[X('Full flight-mode log','سجل أوضاع الطيران الكامل'),X('To confirm LOITER, RTL and FBWA timings.','لتأكيد توقيت LOITER وRTL وFBWA.')],[X('RC / pilot inputs','مدخلات المشغل RC'),X('To separate operator actions from autopilot logic.','للتمييز بين تدخل المشغل ومنطق الطيار الآلي.')],[X('Complete current data','بيانات التيار الكاملة'),X('To confirm the current rise at 22:08.','لتأكيد ارتفاع التيار عند 22:08.')],[X('Photos and videos from the aircraft','صور وفيديو الطائرة'),X('To see whether there was a specific target.','لمعرفة ما إذا كان هناك هدف محدد.')],[X('Flight purpose and mission plan','غرض الرحلة وخطة المهمة'),X('Circular paths may belong to a mission or a test.','قد تكون المسارات الدائرية جزءًا من مهمة أو اختبار.')]];
+  $('#need').innerHTML=n.map(([a,b])=>'<div><b>'+esc(L(a))+'</b>'+esc(L(b))+'</div>').join('');
+  $('#escal').innerHTML='<div class="yes">'+(ar?'نعم':'Escalate')+'</div><div><p style="font-weight:600;color:var(--ink)">'+(ar?'هل توجد أدلة كافية لرفع الحادثة إلى فريق أمني؟':'Enough to escalate to a security team?')+'</p><p>'+(ar?'نعم، توجد مؤشرات كافية لتبرير التصعيد لمزيد من التحقيق، لكنها غير كافية للحكم بأن الرحلة كانت تهديدًا متعمدًا. سبب التصعيد اجتماع عدة مؤشرات: تجاوز متكرر لحد الارتفاع، وتفعيل PlaneDAA، وحالة AVOIDING، ووصول المسافة إلى 0 m، ومسارات متكررة. والهدف من التصعيد الحصول على الأدلة الناقصة، لا اتهام المشغل مباشرة.':'Yes. There are enough indicators to justify escalation for further investigation, but not enough to call the flight a deliberate threat. The reason is the combination: repeated altitude breaches, PlaneDAA enabled, AVOIDING state, distance reaching 0 m, and repeated paths. The goal of escalating is to obtain the missing evidence, not to accuse the operator.')+'</p></div>'}
+function concl(){const ar=window.LANG==='ar';$('#concl').innerHTML='<p>'+(ar?'تشير الأدلة المتاحة إلى أن سلوك الرحلة أقرب إلى محاولة اقتراب من منطقة محمية أو دائرة استبعاد، مع نمط حركة قد يتوافق مع استكشاف المنطقة أو التحقق منها عن قرب.':'The available evidence points to behaviour closest to an approach toward a protected area or exclusion circle, with a movement pattern that may fit exploring or checking the area up close.')+'</p>'+
+  '<p>'+(ar?'يستند ذلك إلى تكرار المسارات واللفات حول المنطقة نفسها، وتجاوزات الارتفاع المتكررة، وتفعيل PlaneDAA ثم دخوله في حالة AVOIDING بالتزامن مع وصول المسافة إلى 0 m. وقد تمت الرحلة في محيط منطقة صناعية ذات أهمية أمنية تضم منشآت لتكرير وتخزين ونقل منتجات الطاقة.':'This rests on repeated loops around the same area, repeated altitude breaches, and PlaneDAA being enabled and then entering AVOIDING as the distance reached 0 m. The flight took place around an industrial area of security importance, with facilities for refining, storing and transporting energy products.')+'</p>'+
+  '<p><span class="hyp">'+(ar?'ما لا يمكن إثباته':'WHAT CANNOT BE PROVEN')+'</span><br>'+(ar?'لا تثبت الأدلة أن إحدى المنشآت كانت هدفًا، ولا أن المشغل كان يقوم باستطلاع متعمد، ولا أن الطائرة اخترقت منطقة محظورة فعليًا. ويتطلب ذلك مقارنة المسار وإحداثيات دائرة الاستبعاد بالحدود الدقيقة للمنشآت والمجال الجوي والقيود السارية وقت الرحلة.':'The evidence does not prove that any facility was a target, that the operator was deliberately surveying, or that the aircraft actually entered a restricted zone. That requires comparing the path and the exclusion-circle coordinates with the exact boundaries of the facilities, the airspace and the restrictions in force at the time.')+'</p>'}
+window.renderCasePage=function(){draw();list();det();board();need();concl()};
+})();
+</script>
+</body>
+</html>

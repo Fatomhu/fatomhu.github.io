@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJI Phantom Flight Reconstruction | Fatmah Alhusieen</title>
+<meta name="description" content="Drone forensics case: reconstructing a DJI Phantom 4 Pro V2 flight from a device backup with iMazing, AirData and ExifTool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/case.css">
+<script src="../../assets/js/i18n.js"></script>
+<style>
+/* Signature widget: the flight rebuilt only from readings documented in the report, with the evidence chain beside it. */
+.chain{display:grid;grid-template-columns:280px 1fr;gap:22px}
+@media (max-width:900px){.chain{grid-template-columns:1fr}}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px;counter-reset:s}
+.steps button{width:100%;text-align:start;background:none;border:1px solid transparent;border-radius:9px;padding:9px 12px;display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:baseline;color:var(--muted);font-size:.9rem}
+.steps button:hover{color:var(--ink);background:var(--surface)}
+.steps button[aria-current="step"]{border-color:var(--tag);background:var(--surface);color:var(--ink)}
+.steps .n{font-family:var(--mono);font-size:.7rem;color:var(--tag)}
+.stepd{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:22px;display:grid;gap:14px;align-content:start}
+.stepd h3{font-size:1.35rem}
+.stepd .why{border-inline-start:3px solid var(--tag);padding:8px 14px;background:var(--well);border-radius:6px;font-size:.9rem;color:var(--soft)}
+.stepd .why b{color:var(--ink)}
+.kv2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.kv2 div{background:var(--well);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.kv2 dt{font-family:var(--mono);font-size:.66rem;color:var(--muted);text-transform:uppercase}
+.kv2 dd{margin:2px 0 0;font-weight:600;font-size:.92rem;word-break:break-word}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.stepnav{display:flex;justify-content:space-between;gap:10px}
+
+.flight{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.fgrid{display:grid;grid-template-columns:1.6fr 1fr}
+@media (max-width:900px){.fgrid{grid-template-columns:1fr}}
+.fchart{padding:14px;border-inline-end:1px solid var(--line);overflow-x:auto}
+@media (max-width:900px){.fchart{border-inline-end:0;border-bottom:1px solid var(--line)}}
+.fchart svg{width:100%;min-width:600px;height:auto;display:block;direction:ltr}
+.ax{stroke:#4a352e;stroke-width:1}
+.gridl{stroke:#3a2923;stroke-width:1}
+.axt{fill:#b89c93;font:500 10.5px var(--mono)}
+.gap{fill:#2a1c18}
+.gapt{fill:#8d756c;font:500 10px var(--mono)}
+.maxl{stroke:#c9a8f0;stroke-dasharray:5 4;stroke-width:1.2}
+.maxt{fill:#c9a8f0;font:500 10px var(--mono)}
+.pt{cursor:pointer}
+.pt circle{fill:#f4a3bd;stroke:#1b1210;stroke-width:2;transition:r .15s}
+.pt.gps circle{fill:#8fd3a6}
+.pt.on circle{r:8;stroke:#f7ebe6}
+.pt:focus-visible circle{stroke:#f7ebe6}
+.dpt{fill:#eab06e}
+.evm{cursor:pointer}
+.legend2{display:flex;flex-wrap:wrap;gap:14px;font-family:var(--mono);font-size:.7rem;color:var(--muted);padding:6px 4px 0}
+.legend2 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.fdet{padding:18px;display:grid;gap:12px;align-content:start}
+.fdet .big{font-family:var(--display);font-size:2rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.fnote{font-size:.78rem;color:var(--muted);padding:10px 16px;border-top:1px solid var(--line)}
+.coords{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line)}
+@media (max-width:700px){.coords{grid-template-columns:1fr}}
+.coords div{background:var(--surface);padding:14px 16px}
+.coords b{display:block;font-family:var(--mono);font-size:.95rem;color:var(--ink);direction:ltr;text-align:start}
+.coords span{font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand ltr" href="../../index.html">fatmah<b>@</b>dfir:~$</a>
+    <div class="navr">
+      <div class="navlinks"><a href="../../index.html#cases" data-i18n="nav.back">All case files</a></div>
+      <button class="langbtn" type="button" lang="ar">العربية</button>
+    </div>
+  </div>
+</nav>
+
+<header class="case-hero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../../index.html#cases" data-i18n="crumb">Portfolio / Case files</a> / DF-01</div>
+    <h1 data-i18n="h1">A drone flight rebuilt from an iPad backup</h1>
+    <p class="hook" data-i18n="hook">A device backup was suspected of being linked to a drone flown near a sensitive site. Inside it: the DJI GO 4 app, one flight record and two videos. The job was to rebuild the flight and separate what the evidence proves from what it only suggests.</p>
+    <div class="banner" role="note" style="margin-top:18px;max-width:820px"><b>ⓘ</b><span data-i18n="lab"><b>Training lab.</b> This investigation was carried out on lab evidence during Tuwaiq Academy's Advanced Cybercrime and Digital Forensics Bootcamp. It is not an official investigation of a real case.</span></div>
+    <div class="cstrip ltr"><span>CASE <b>DF-01</b></span><span>Drone Forensics</span><span>Tuwaiq Academy · <b>2026</b></span><span>iMazing · AirData · ExifTool</span></div>
+  </div>
+</header>
+
+<nav class="localnav" aria-label="Case sections"><div class="wrap">
+  <a href="#brief" data-i18n="ln.1">Briefing</a><a href="#chain" data-i18n="ln.2">Evidence chain</a><a href="#flight" data-i18n="ln.3">Flight rebuild</a><a href="#call" data-i18n="ln.4">Your call</a><a href="#qa" data-i18n="ln.5">Findings</a><a href="#limits" data-i18n="ln.6">Limits</a><a href="#conclusion" data-i18n="ln.7">Conclusion</a><a href="#evidence" data-i18n="ln.8">All evidence</a>
+</div></nav>
+
+<main>
+<section class="cs" id="brief">
+  <div class="wrap brief">
+    <div class="prose">
+      <span class="k" data-i18n="b.k">Briefing</span>
+      <h2 data-i18n="b.h">The scenario</h2>
+      <p data-i18n="b.p1">The case involved a digital forensic examination of a backup from a device suspected of being used to operate a drone near a sensitive site. The goal was to examine the backup, find the DJI GO 4 app and its files, extract the flight record and media, and analyze them with forensic tools.</p>
+      <p data-i18n="b.p2">The scenario described an iPhone backup. The backup itself showed an <b>iPad mini 4</b> (A1538, iPadOS 11.4, backup name "Clean Copy", latest backup 20/06/2018 00:35:04), so the investigation relied on the device data actually present in the backup.</p>
+      <div class="toolrow ltr"><span>iMazing · backup examination</span><span>AirData · flight-log analysis</span><span>ExifTool · media metadata</span></div>
+    </div>
+    <div class="qbox"><span class="k" data-i18n="b.qk">The question that mattered</span><p data-i18n="b.q">What can a phone-side backup prove about a flight, and where does that proof stop?</p></div>
+  </div>
+</section>
+
+<section class="cs" id="chain">
+  <div class="wrap">
+    <span class="k" data-i18n="c.k">Evidence explorer</span>
+    <h2 data-i18n="c.h">Follow the evidence chain</h2>
+    <p class="lead" data-i18n="c.p">Eleven steps from the backup to the conclusion. Each step shows the original screenshot from my report and why it mattered. Click any screenshot to enlarge it.</p>
+    <div class="chain">
+      <ol class="steps" id="steps"></ol>
+      <div class="stepd" id="stepd" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="cs" id="flight">
+  <div class="wrap">
+    <span class="k" data-i18n="f.k">Flight rebuild</span>
+    <h2 data-i18n="f.h">The flight, from documented readings only</h2>
+    <p class="lead" data-i18n="f.p">Every point below is a reading recorded in my report: the GPS satellite table and the camera-event table from AirData. Nothing is interpolated. Click a point to see the reading and its source.</p>
+    <div class="flight">
+      <div class="fgrid">
+        <div class="fchart"><svg id="fsvg" viewBox="0 0 720 360" role="img" aria-labelledby="fsvgT"><title id="fsvgT">Altitude and distance from home over flight time, documented readings only</title></svg>
+          <div class="legend2"><span><i style="background:#8fd3a6"></i><span data-i18n="lg.gps">GPS table reading</span></span><span><i style="background:#f4a3bd"></i><span data-i18n="lg.cam">camera event reading</span></span><span><i style="background:#eab06e"></i><span data-i18n="lg.dist">distance from home</span></span><span><i style="background:#c9a8f0"></i><span data-i18n="lg.max">max altitude (time not given)</span></span></div>
+        </div>
+        <div class="fdet" id="fdet" aria-live="polite"></div>
+      </div>
+      <div class="coords">
+        <div><span data-i18n="co.t">Take-off point</span><b>39.961193, -106.216459</b><span>Unnamed Road, Parshall, CO 80468, USA</span></div>
+        <div><span data-i18n="co.l">Last known location · 08m 24s · altitude 10.2 ft</span><b>39.961188, -106.216473</b><span data-i18n="co.l2">About 4 ft from Home · AutoLanding event</span></div>
+      </div>
+      <div class="coords" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <div><span data-i18n="ref.1k">Altitude (AirData)</span><b>456.0 ft max</b><span data-i18n="ref.1">Height relative to the take-off point. All chart points use this reference.</span></div>
+        <div><span data-i18n="ref.2k">Height above ground (AGL)</span><b>378 ft max</b><span data-i18n="ref.2">Height above the terrain below the aircraft. A different reference, reported only as a maximum.</span></div>
+        <div><span data-i18n="ref.3k">Take-off elevation (above sea level)</span><b>8127.8 ft</b><span data-i18n="ref.3">Where the take-off point sits above sea level. Not a flight altitude.</span></div>
+      </div>
+      <p class="fnote" data-i18n="f.note">Times are flight time from AirData (flight date 19 June 2018, start 15:23, UTC−06:00). Max altitude 456.0 ft, max height above ground ≈ 377–378 ft and max speed 30.91 mph are reported without a time, so they are shown as references, not points. The end of the flight appears as 0.0 ft in the GPS table and 10.2 ft as the last known altitude in the flight details; both are AirData values and are shown as recorded.</p>
+    </div>
+  </div>
+</section>
+
+<section class="cs" id="call">
+  <div class="wrap"><div class="challenge" id="challenge"></div></div>
+</section>
+
+<section class="cs">
+  <div class="wrap">
+    <span class="k" data-i18n="q.k">Findings</span>
+    <h2 data-i18n="q.h">The investigation questions</h2>
+    <p class="lead" data-i18n="q.p">The questions the case asked and my answers, each linked to its evidence.</p>
+    <div class="qa" id="qa"></div>
+  </div>
+</section>
+
+<section class="cs" id="limits">
+  <div class="wrap">
+    <span class="k" data-i18n="l.k">Limits</span>
+    <h2 data-i18n="l.h">What the evidence proves, and what it does not</h2>
+    <div class="lim" id="lim"></div>
+  </div>
+</section>
+
+<section class="cs" id="conclusion">
+  <div class="wrap">
+    <span class="k" data-i18n="cc.k">Conclusion</span>
+    <h2 data-i18n="cc.h">Final assessment</h2>
+    <div class="concl" id="concl"></div>
+  </div>
+</section>
+
+<section class="cs" id="evidence">
+  <div class="wrap">
+    <span class="k" data-i18n="g.k">Evidence gallery</span>
+    <h2 data-i18n="g.h">All screenshots from the report</h2>
+    <p class="lead" data-i18n="g.p">Account identifiers, device serial numbers, local file paths and people in the media frames are blurred. Click any screenshot to zoom; use the arrow keys to move between them.</p>
+    <div class="gallery" id="gallery"></div>
+    <div class="report" style="margin-top:26px"><p data-i18n="r.p">Full report (PDF, 12 pages): a redacted copy is ready for review and will be added after approval.</p><span class="btn sm" aria-disabled="true" style="opacity:.5" data-i18n="r.b">Report pending</span></div>
+  </div>
+</section>
+
+<section class="cs" style="border-bottom:0">
+  <div class="wrap nextcase"><a class="btn" href="../../index.html#cases" data-i18n="nx.back">← All case files</a><a class="btn primary" href="../canada-flight/index.html" data-i18n="nx.next">Next case: Canada flight →</a></div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Fatmah Alhusieen</span><em data-i18n="foot.q">Turning curiosity into investigation, and investigation into stronger security.</em></div></footer>
+
+<script>
+window.I18N={ar:{
+ 'nav.back':'كل التحقيقات','lab':'<b>مختبر تدريبي.</b> أُجري هذا التحقيق على أدلة مختبرية ضمن معسكر أكاديمية طويق المتقدم في الجرائم السيبرانية والتحقيق الجنائي الرقمي، وليس تحقيقًا رسميًا في قضية حقيقية.','crumb':'البورتفوليو / التحقيقات',
+ 'h1':'إعادة بناء رحلة درون من نسخة احتياطية لجهاز iPad',
+ 'hook':'نسخة احتياطية لجهاز يُشتبه في ارتباطه بتشغيل طائرة بدون طيار قرب موقع حساس. بداخلها تطبيق DJI GO 4 وسجل رحلة واحد ومقطعا فيديو. المهمة كانت إعادة بناء الرحلة، والفصل بين ما تثبته الأدلة وما تشير إليه فقط.',
+ 'ln.1':'الإحاطة','ln.2':'سلسلة الأدلة','ln.3':'إعادة بناء الرحلة','ln.4':'دورك','ln.5':'النتائج','ln.6':'الحدود','ln.7':'الاستنتاج','ln.8':'كل الأدلة',
+ 'b.k':'الإحاطة','b.h':'السيناريو','b.p1':'تمثلت الحالة في إجراء تحقيق جنائي رقمي على نسخة احتياطية لجهاز يُشتبه في ارتباطه بتشغيل طائرة بدون طيار بالقرب من موقع حساس. وكان الهدف فحص النسخة الاحتياطية، والعثور على تطبيق DJI GO 4 والملفات المرتبطة به، واستخراج سجل الرحلة وملفات الوسائط، ثم تحليلها بأدوات التحقيق الجنائي الرقمي.',
+ 'b.p2':'على الرغم من أن السيناريو يشير إلى نسخة احتياطية من iPhone، أظهر الفحص الفعلي أن الجهاز هو <b>iPad mini 4</b> (A1538، iPadOS 11.4، اسم النسخة "Clean Copy"، آخر نسخة 20/06/2018 00:35:04)، ولذلك اعتمد التحقيق على بيانات الجهاز الفعلية الظاهرة في النسخة.',
+ 'b.qk':'السؤال الجوهري','b.q':'ما الذي يمكن أن تثبته نسخة احتياطية لجهاز التحكم عن رحلة طيران، وأين يتوقف هذا الإثبات؟',
+ 'c.k':'مستكشف الأدلة','c.h':'تتبّع سلسلة الأدلة','c.p':'إحدى عشرة خطوة من النسخة الاحتياطية إلى الاستنتاج. تعرض كل خطوة اللقطة الأصلية من تقريري وسبب أهميتها. اضغط على أي لقطة لتكبيرها.',
+ 'f.k':'إعادة بناء الرحلة','f.h':'الرحلة من القراءات الموثقة فقط','f.p':'كل نقطة هنا قراءة مسجلة في تقريري: جدول أقمار GPS وجدول أحداث الكاميرا من AirData. لا توجد أي قيم مُقدّرة بين النقاط. اضغط على أي نقطة لعرض القراءة ومصدرها.',
+ 'lg.gps':'قراءة من جدول GPS','lg.cam':'قراءة من حدث كاميرا','lg.dist':'المسافة من نقطة Home','lg.max':'أقصى ارتفاع (دون توقيت)',
+ 'co.t':'نقطة الإقلاع','co.l':'آخر موقع مسجل · 08m 24s · الارتفاع 10.2 ft','co.l2':'على بعد نحو 4 ft من نقطة Home · حدث AutoLanding',
+ 'f.note':'الأوقات هي زمن الرحلة في AirData (تاريخ الرحلة 19 يونيو 2018، البداية 15:23، بتوقيت UTC−06:00). أقصى ارتفاع 456.0 ft، وأقصى ارتفاع عن سطح الأرض نحو 377–378 ft، وأقصى سرعة 30.91 mph مسجلة دون توقيت، لذلك تظهر كمراجع وليست نقاطًا. وتظهر نهاية الرحلة بقيمة 0.0 ft في جدول GPS و10.2 ft كآخر ارتفاع معروف في تفاصيل الرحلة، وكلتاهما من AirData وتُعرضان كما سُجّلتا.','ref.1k':'الارتفاع (AirData)','ref.1':'الارتفاع نسبةً إلى نقطة الإقلاع، وجميع نقاط المخطط بهذا المرجع.','ref.2k':'الارتفاع عن سطح الأرض (AGL)','ref.2':'الارتفاع عن التضاريس أسفل الطائرة، وهو مرجع مختلف ومسجل كقيمة قصوى فقط.','ref.3k':'ارتفاع نقطة الإقلاع عن سطح البحر','ref.3':'موقع نقطة الإقلاع فوق مستوى سطح البحر، وليس ارتفاع طيران.',
+ 'q.k':'النتائج','q.h':'أسئلة التحقيق','q.p':'الأسئلة التي طرحتها القضية وإجاباتي، وكل إجابة مرتبطة بدليلها.',
+ 'l.k':'الحدود','l.h':'ما تثبته الأدلة وما لا تثبته','cc.k':'الاستنتاج','cc.h':'التقييم النهائي',
+ 'g.k':'معرض الأدلة','g.h':'كل لقطات التقرير','g.p':'تم تمويه معرّفات الحساب والأرقام التسلسلية للأجهزة ومسارات الملفات المحلية والأشخاص في لقطات الوسائط. اضغط على أي لقطة لتكبيرها، واستخدم الأسهم للتنقل بينها.',
+ 'r.p':'التقرير الكامل (PDF، 12 صفحة): نسخة منقحة جاهزة للمراجعة، وتُضاف بعد الموافقة.','r.b':'التقرير قيد الموافقة',
+ 'nx.back':'→ كل التحقيقات','nx.next':'القضية التالية: رحلة كندا ←','foot.q':'من الفضول إلى التحقيق، ومن التحقيق إلى أمن أقوى.'
+}};
+
+const X=(en,ar)=>({en,ar});
+window.CASE={
+ evidence:{
+  'E01':{src:'img/backup-overview.webp',note:X('<b>Look at:</b> Model and Model Product Type. A1538 / iPad5,1 identifies an iPad mini 4, which contradicts the iPhone in the brief. Backup name and timestamp fix which snapshot was examined.','<b>انظر إلى:</b> الموديل ونوع المنتج. A1538 / iPad5,1 يعني iPad mini 4، وهذا يخالف ذكر iPhone في السيناريو. اسم النسخة وتوقيتها يحددان اللقطة التي تم فحصها.'),cap:X('iMazing: the backup belongs to an iPad mini 4 (A1538, iPadOS 11.4), not an iPhone.','iMazing: النسخة الاحتياطية تعود لجهاز iPad mini 4 وليس iPhone.')},
+  'E02':{src:'img/flightrecords-folder.webp',cap:X('DJI GO 4 data inside AppDomain-com.dji.go, FlightRecords folder.','بيانات DJI GO 4 داخل AppDomain-com.dji.go ومجلد FlightRecords.')},
+  'E03':{src:'img/flightrecord-file.webp',note:X('<b>Look at:</b> the file name. It carries the flight date and start time (2018-06-19, 15:23:57), giving a first timestamp before any tool parses the file.','<b>انظر إلى:</b> اسم الملف. يحمل تاريخ الرحلة ووقت بدايتها (2018-06-19، 15:23:57)، فيعطي توقيتًا أوليًا قبل تحليل الملف بأي أداة.'),cap:X('Flight record DJIFlightRecord_2018-06-19_[15-23-57].txt.','سجل الرحلة DJIFlightRecord_2018-06-19_[15-23-57].txt.')},
+  'E04':{src:'img/equipment.webp',cap:X('AirData equipment: DF063 Phantom 4 Pro V2, P4P V2 RC #1, P4P V2 camera.','معدات AirData: DF063 Phantom 4 Pro V2 ووحدة التحكم P4P V2 RC #1 والكاميرا P4P V2.')},
+  'E05':{src:'img/flight-summary-cards.webp',cap:X('Flight summary: 19 June 2018, 03:23 PM (−06:00), air time 08m 22s.','ملخص الرحلة: 19 يونيو 2018، 03:23 مساءً (−06:00)، مدة الطيران 08m 22s.')},
+  'E06':{src:'img/flight-details.webp',note:X('<b>Look at:</b> take-off and last known coordinates differ only in the 5th decimal place, a few feet apart. Log duration (08m 24s) includes ground time; air duration (08m 22s) is time in the air.','<b>انظر إلى:</b> إحداثيات الإقلاع وآخر موقع تختلف في الخانة العشرية الخامسة فقط، أي بضعة أقدام. مدة السجل (08m 24s) تشمل الوقت على الأرض، ومدة الطيران (08m 22s) هي الوقت في الجو.'),cap:X('Take-off 39.961193, -106.216459; last known 39.961188, -106.216473 at 08m 24s.','الإقلاع 39.961193, -106.216459، وآخر موقع 39.961188, -106.216473 عند 08m 24s.')},
+  'E07':{src:'img/overview-map.webp',cap:X('AirData overview map with the reconstructed flight path.','خريطة AirData العامة مع مسار الرحلة المعاد بناؤه.')},
+  'E08':{src:'img/max-alt-speed.webp',cap:X('Max altitude 456.0 ft, max speed 30.91 mph.','أقصى ارتفاع 456.0 ft وأقصى سرعة 30.91 mph.')},
+  'E09':{src:'img/gps-satellites.webp',note:X('<b>Look at:</b> the lowest satellite count per segment. It never drops below 11, which supports trusting the recorded positions. Altitude in this table is relative to take-off.','<b>انظر إلى:</b> أقل عدد أقمار في كل مقطع. لم ينخفض عن 11، وهذا يدعم الثقة بالمواقع المسجلة. والارتفاع في هذا الجدول نسبةً إلى نقطة الإقلاع.'),cap:X('GPS satellite count along the path: 11–16 satellites.','عدد أقمار GPS على طول المسار: بين 11 و16 قمرًا.')},
+  'E10':{src:'img/3d-player-map.webp',cap:X('AirData 3D player map with event markers along the path.','خريطة مشغل 3D في AirData مع علامات الأحداث على المسار.')},
+  'E11':{src:'img/warn-wind.webp',cap:X('Warning: High Wind Velocity.','تحذير: سرعة رياح عالية.')},
+  'E12':{src:'img/warn-cpu.webp',cap:X('Warning: mobile device CPU fully loaded.','تحذير: معالج الجهاز المحمول محمّل بالكامل.')},
+  'E13':{src:'img/warn-esc.webp',note:X('<b>Look at:</b> the repeat counts (2, 23 and 6 times). These were read together with the weather data before treating them as a fault.','<b>انظر إلى:</b> عدد التكرار (2 و23 و6 مرات). قُرئت هذه التحذيرات مع بيانات الطقس قبل اعتبارها خللًا.'),cap:X('Repeated Not Enough Force / ESC Error warnings.','تحذيرات متكررة: Not Enough Force / ESC Error.')},
+  'E14':{src:'img/videocache.webp',cap:X('Two MP4 videos in DJI GO 4 Documents/videoCache.','ملفا فيديو MP4 داخل مجلد videoCache الخاص بتطبيق DJI GO 4.')},
+  'E15':{src:'img/camera-events.webp',note:X('<b>Look at:</b> flight time, altitude and home distance per event. The photo burst at 07m 20s – 07m 26s happens 43 ft from Home at about 27 ft: low and close to the take-off point. A thumbnail containing people is blurred.','<b>انظر إلى:</b> زمن الرحلة والارتفاع والمسافة من Home لكل حدث. تتابع الصور بين 07m 20s و07m 26s حدث على بعد 43 ft من Home وعلى ارتفاع نحو 27 ft، أي منخفضًا وقريبًا من نقطة الإقلاع. تم تمويه صورة مصغرة تظهر فيها أشخاص.'),cap:X('AirData camera events: video started/ended and photos, with altitude and gimbal data.','أحداث الكاميرا في AirData: بدء الفيديو وانتهاؤه والصور، مع الارتفاع وبيانات الحامل.')},
+  'E16':{src:'img/exif-video1.webp',note:X('<b>Look at:</b> the file-system dates (+03:00) are present, while QuickTime CreateDate and ModifyDate are all zeros. The capture time is therefore not recoverable from the video\'s own metadata.','<b>انظر إلى:</b> تواريخ نظام الملفات (+03:00) موجودة، بينما قيم CreateDate وModifyDate في QuickTime كلها أصفار. لذلك لا يمكن استخراج وقت الالتقاط من البيانات الوصفية للفيديو نفسه.'),cap:X('ExifTool, first video: file dates present, QuickTime dates 0000:00:00.','ExifTool للفيديو الأول: تواريخ الملف موجودة، وتواريخ QuickTime أصفار.')},
+  'E17':{src:'img/exif-video1-track.webp',cap:X('ExifTool track data, first video: 1280×720, avc1, Lavf56.15.102.','بيانات المسار للفيديو الأول: 1280×720 وavc1 وLavf56.15.102.')},
+  'E18':{src:'img/exif-video2.webp',cap:X('ExifTool, second video: same pattern, no GPS.','ExifTool للفيديو الثاني: النمط نفسه ودون GPS.')},
+  'E19':{src:'img/exif-video2-track.webp',cap:X('ExifTool track data, second video.','بيانات المسار للفيديو الثاني.')},
+  'E20':{src:'img/weather.webp',note:X('<b>Look at:</b> wind 12.6 mph, direction 258°. With the drone heading west and the wind blowing east, this offers an environmental explanation for some of the warnings.','<b>انظر إلى:</b> رياح 12.6 mph باتجاه 258°. مع اتجاه الدرون غربًا والرياح باتجاه الشرق، يقدم ذلك تفسيرًا بيئيًا محتملًا لبعض التحذيرات.'),cap:X('Weather at flight time: wind 12.6 mph, direction 258°.','الطقس وقت الرحلة: رياح 12.6 mph باتجاه 258°.')},
+  'E21':{src:'img/media-flag.webp',cap:X('Frame from the media: a flag with the OTV logo.','لقطة من الوسائط: علم يحمل شعار OTV.')},
+  'E22':{src:'img/media-crew.webp',cap:X('Frame from the media: vehicles, a tent and people at the site.','لقطة من الوسائط: مركبات وخيمة وأشخاص في الموقع.')},
+  'E23':{src:'img/media-helipad.webp',cap:X('Frame from the media: a landing pad.','لقطة من الوسائط: منصة هبوط.')},
+  'E24':{src:'img/media-scene.webp',cap:X('Frame from the media: equipment and crew around the tent.','لقطة من الوسائط: معدات وطاقم حول الخيمة.')}
+ },
+ steps:[
+  {t:X('Open the backup','فتح النسخة الاحتياطية'),d:X('The backup was opened in iMazing. The device turned out to be an iPad mini 4 (A1538, iPad5,1, iPadOS 11.4), not the iPhone named in the scenario.','فُتحت النسخة في iMazing، وتبيّن أن الجهاز iPad mini 4 (A1538، iPad5,1، iPadOS 11.4) وليس iPhone كما ذكر السيناريو.'),
+   why:X('<b>Why it matters:</b> an investigation follows the evidence, not the brief. Every later finding refers to this device.','<b>لماذا يهم:</b> التحقيق يتبع الدليل لا وصف المهمة، وكل نتيجة لاحقة مبنية على هذا الجهاز.'),kv:[['Device','iPad mini 4'],['Model','A1538 · iPad5,1'],['OS','iPadOS 11.4'],['Backup','Clean Copy · 20/06/2018 00:35:04']],ev:['E01']},
+  {t:X('Find DJI GO 4','العثور على DJI GO 4'),d:X('DJI GO 4 data appeared under AppDomain-com.dji.go, with flight records and cached video inside the app data.','ظهرت بيانات DJI GO 4 ضمن AppDomain-com.dji.go، ومعها سجلات الرحلات والفيديوهات المخزنة داخل بيانات التطبيق.'),
+   why:X('<b>Why it matters:</b> the app\'s own data folder is what links the device to the drone.','<b>لماذا يهم:</b> مجلد بيانات التطبيق نفسه هو ما يربط الجهاز بالطائرة.'),kv:[['Domain','AppDomain-com.dji.go']],ev:['E02']},
+  {t:X('Extract the flight record','استخراج سجل الرحلة'),d:X('One flight record was found and exported with iMazing, then uploaded to AirData.','عُثر على سجل رحلة واحد وتم تصديره عبر iMazing ثم رفعه إلى AirData.'),
+   why:X('<b>Why it matters:</b> the file name already carries the date and start time: 19 June 2018, 15:23:57.','<b>لماذا يهم:</b> اسم الملف نفسه يحمل التاريخ ووقت البداية: 19 يونيو 2018، 15:23:57.'),kv:[['File','DJIFlightRecord_2018-06-19_[15-23-57].txt']],ev:['E03']},
+  {t:X('Identify the aircraft','تحديد الطائرة'),d:X('AirData identified the aircraft and the equipment tied to the record.','حدد AirData الطائرة والمعدات المرتبطة بالسجل.'),
+   why:X('<b>Why it matters:</b> answers "what flew" from the log itself.','<b>لماذا يهم:</b> يجيب عن سؤال "ما الذي طار" من السجل نفسه.'),kv:[['Aircraft','DJI Phantom 4 Pro V2'],['Aircraft ID','DF063'],['Remote','P4P V2 RC #1'],['Camera','P4P V2']],ev:['E04']},
+  {t:X('Date, duration, take-off','التاريخ والمدة والإقلاع'),d:X('The flight took place on 19 June 2018, starting around 15:23, with about 8 minutes 22 seconds in the air. Take-off was near Parshall, Colorado; the aircraft ended about 4 ft from Home with an AutoLanding event.','تمت الرحلة في 19 يونيو 2018، وبدأت نحو الساعة 15:23، واستمرت قرابة 8 دقائق و22 ثانية في الجو. كان الإقلاع قرب Parshall في كولورادو، وانتهت الطائرة على بعد نحو 4 ft من نقطة Home مع حدث AutoLanding.'),
+   why:X('<b>Why it matters:</b> start and end points almost coincide, so the aircraft returned to where it took off.','<b>لماذا يهم:</b> نقطتا البداية والنهاية متطابقتان تقريبًا، أي أن الطائرة عادت إلى مكان إقلاعها.'),kv:[['Date','19 Jun 2018 · 15:23'],['Air time','08m 22s'],['Take-off','39.961193, -106.216459'],['Last known','39.961188, -106.216473']],ev:['E05','E06']},
+  {t:X('Rebuild the path','إعادة بناء المسار'),d:X('AirData drew the path on the map: out from Home, around the surrounding area, and back near Home at the end.','رسم AirData المسار على الخريطة: انطلاق من Home، ثم حركة في المنطقة المحيطة، ثم عودة قرب Home في النهاية.'),
+   why:X('<b>Why it matters:</b> the map lets position be compared with altitude, speed and camera events at the same time.','<b>لماذا يهم:</b> تتيح الخريطة مقارنة الموقع بالارتفاع والسرعة وأحداث الكاميرا في الوقت نفسه.'),kv:[['Max altitude (above take-off)','456.0 ft'],['Max height above ground (AGL)','≈ 377–378 ft'],['Max speed','30.91 mph']],ev:['E07','E08','E10']},
+  {t:X('Check GPS quality','فحص جودة GPS'),d:X('GPS was available throughout, with 11 to 16 satellites depending on position and time, and 13 at the end of the flight.','كانت بيانات GPS متوفرة طوال الرحلة، بعدد أقمار بين 11 و16 حسب الموقع والوقت، و13 قمرًا في نهايتها.'),
+   why:X('<b>Why it matters:</b> good satellite coverage means the recorded positions can be trusted.','<b>لماذا يهم:</b> التغطية الجيدة بالأقمار تعني أن المواقع المسجلة موثوقة.'),kv:[['Range','11–16 satellites'],['Lowest','11 (point A)'],['End','13']],ev:['E09']},
+  {t:X('Read the warnings','قراءة التحذيرات'),d:X('AirData showed 9 warnings, including High Wind Velocity, Mobile Device CPU Fully Loaded, and Not Enough Force / ESC Error, which appeared more than once.','أظهر AirData تسعة تحذيرات، منها High Wind Velocity وMobile Device CPU Fully Loaded وNot Enough Force / ESC Error الذي تكرر أكثر من مرة.'),
+   why:X('<b>Why it matters:</b> warnings are part of the record. Weather data later offered an environmental explanation: the drone was heading west while the wind blew east.','<b>لماذا يهم:</b> التحذيرات جزء من السجل، ووفرت بيانات الطقس لاحقًا تفسيرًا بيئيًا محتملًا: الدرون كان يتجه غربًا والرياح باتجاه الشرق.'),kv:[['Warnings','9']],ev:['E11','E12','E13','E20']},
+  {t:X('Find the media','العثور على الوسائط'),d:X('Two videos were found in DJI GO 4\'s videoCache: 2018_06_19_15_25_16.mp4 and 2018_06_19_15_30_44.mp4.','عُثر على مقطعي فيديو داخل videoCache الخاص بتطبيق DJI GO 4: 2018_06_19_15_25_16.mp4 و2018_06_19_15_30_44.mp4.'),
+   why:X('<b>Why it matters:</b> their location inside the app\'s cache ties them to the app data on this device.','<b>لماذا يهم:</b> وجودها داخل ذاكرة التطبيق المؤقتة يربطها ببيانات التطبيق على هذا الجهاز.'),kv:[['Path','AppDomain-com.dji.go/Documents/videoCache/']],ev:['E14']},
+  {t:X('Match camera events','مطابقة أحداث الكاميرا'),d:X('The flight record logged Video Started, Video Ended and several Photo events, with photos clustered between 07m 20s and 07m 26s at 26.9–27.2 ft.','سجّل ملف الرحلة أحداث بدء الفيديو وانتهائه وعدة أحداث تصوير، وتركزت الصور بين 07m 20s و07m 26s على ارتفاع 26.9–27.2 ft.'),
+   why:X('<b>Why it matters:</b> this proves camera activity during the flight from the flight record itself.','<b>لماذا يهم:</b> يثبت نشاط التصوير أثناء الرحلة من سجل الرحلة نفسه.'),kv:[['Events','Video started ×3 · ended ×2 · Photo ×5'],['Photos','07m 20s – 07m 26s']],ev:['E15']},
+  {t:X('Test the media metadata','اختبار بيانات الوسائط'),d:X('ExifTool found no GPS coordinates, no Make/Model, no GPS altitude and no valid DateTimeOriginal. The QuickTime CreateDate and ModifyDate were 0000:00:00 00:00:00; only file-system dates remained.','لم يجد ExifTool إحداثيات GPS ولا Make/Model ولا ارتفاع GPS ولا DateTimeOriginal صالحًا. وكانت قيم CreateDate وModifyDate في QuickTime أصفارًا، ولم تبق إلا تواريخ نظام الملفات.'),
+   why:X('<b>Why it matters:</b> the media alone cannot place itself on the map. Altitude at the photo events comes from the flight record, not from EXIF.','<b>لماذا يهم:</b> الوسائط وحدها لا تستطيع تحديد مكانها على الخريطة، والارتفاع عند أحداث التصوير مصدره سجل الرحلة لا EXIF.'),kv:[['GPS in EXIF','none'],['QuickTime dates','0000:00:00'],['Video','1280×720 · avc1']],ev:['E16','E17','E18','E19']}
+ ],
+ qa:[
+  {q:X('What type of aircraft was it?','ما نوع الطائرة؟'),a:X('AirData recorded a DJI Phantom 4 Pro V2.','نوع الطائرة المسجل في AirData هو DJI Phantom 4 Pro V2.'),ev:['E04']},
+  {q:X('When did the flight start and end?','متى بدأت الرحلة وانتهت؟'),a:X('19 June 2018, starting around 15:23, lasting about 8 minutes 22 seconds.','بتاريخ 19 يونيو 2018، بدأت نحو الساعة 15:23، واستمرت قرابة 8 دقائق و22 ثانية.'),ev:['E05']},
+  {q:X('Where did it take off?','أين كانت نقطة الإقلاع؟'),a:X('At 39.961193, -106.216459, near Parshall, Colorado, USA.','عند الإحداثيات 39.961193, -106.216459 بالقرب من Parshall في كولورادو.'),ev:['E06']},
+  {q:X('Where did it land?','أين كانت نقطة الهبوط؟'),a:X('Last recorded position 39.961188, -106.216473, about 4 ft from Home, with an AutoLanding event.','آخر موقع مسجل 39.961188, -106.216473 على بعد نحو 4 ft من Home مع حدث AutoLanding.'),ev:['E06']},
+  {q:X('What was the maximum altitude?','ما أقصى ارتفاع؟'),a:X('Two different references: max altitude 456.0 ft (relative to the take-off point) and max height above ground level (AGL) about 377–378 ft.','مرجعان مختلفان: أقصى ارتفاع 456.0 ft (نسبةً إلى نقطة الإقلاع)، وأقصى ارتفاع عن سطح الأرض (AGL) نحو 377–378 ft.'),ev:['E08','E06']},
+  {q:X('What was the maximum speed?','ما أقصى سرعة؟'),a:X('30.91 mph.','30.91 mph.'),ev:['E08']},
+  {q:X('Were there warnings or errors?','هل ظهرت تحذيرات أو أخطاء؟'),a:X('Yes, 9 warnings, including High Wind Velocity, Mobile Device CPU Fully Loaded and Not Enough Force / ESC Error.','نعم، تسعة تحذيرات منها High Wind Velocity وMobile Device CPU Fully Loaded وNot Enough Force / ESC Error.'),ev:['E11','E12','E13']},
+  {q:X('Do the photos and videos match the flight data?','هل تتطابق الصور والفيديو مع بيانات الرحلة؟'),a:X('AirData confirms photo and video events during the flight, and media linked to DJI GO 4 exists on the device. But the examined EXIF had no GPS or usable DateTimeOriginal, so an independent, file-by-file match to the flight record is not possible.','يؤكد AirData وجود أحداث تصوير صور وفيديو أثناء الرحلة، كما توجد وسائط مرتبطة بتطبيق DJI GO 4 على الجهاز. لكن EXIF للوسائط المفحوصة لم يحتوِ على GPS أو DateTimeOriginal كافٍ لمطابقة مستقلة ودقيقة لكل ملف مع سجل الرحلة.'),ev:['E15','E16','E18']},
+  {q:X('What digital evidence proves the drone was used?','ما الأدلة الرقمية التي تثبت استخدام الدرون؟'),a:X('The DJI flight record, aircraft data in AirData, the flight path, take-off and end points, altitude, speed and GPS, plus Photo and Video events and the media inside DJI GO 4 data.','سجل رحلة DJI، وبيانات الطائرة في AirData، ومسار الرحلة، ونقطتا الإقلاع والنهاية، والارتفاع والسرعة وGPS، إضافة إلى أحداث الصور والفيديو والوسائط داخل بيانات DJI GO 4.'),ev:['E03','E07','E15']},
+  {q:X('What evidence links the device to the drone?','ما الأدلة التي تربط الجهاز بالدرون؟'),a:X('DJI GO 4 app data, the flight record and the videos inside the app data in this backup form a digital link between the device, the DJI app and the recorded flight. They do not, by themselves, identify the person flying.','وجود بيانات تطبيق DJI GO 4 وسجل الرحلة وملفات الفيديو داخل بيانات التطبيق في النسخة الاحتياطية يوفر ارتباطًا رقميًا بين الجهاز والتطبيق والرحلة المسجلة، لكنه لا يثبت بمفرده هوية الشخص الذي كان يتحكم بالطائرة.'),ev:['E02','E14']}
+ ],
+ challenge:{q:X('Two videos were found in the DJI GO 4 cache. Can their metadata alone prove where they were filmed?','عُثر على مقطعي فيديو في ذاكرة DJI GO 4. هل تستطيع بياناتهما الوصفية وحدها إثبات مكان تصويرهما؟'),
+  options:[X('Yes: the EXIF holds GPS coordinates for each file.','نعم: يحتوي EXIF على إحداثيات GPS لكل ملف.'),X('Yes: the QuickTime creation dates line up with the flight record.','نعم: تواريخ الإنشاء في QuickTime تتطابق مع سجل الرحلة.'),X('No: the metadata has no GPS and no valid capture date. Camera activity is proven by the flight record, not by the files.','لا: البيانات الوصفية بلا GPS ولا تاريخ التقاط صالح، ونشاط التصوير مُثبت من سجل الرحلة لا من الملفات.')],answer:2,
+  reveal:X('<b>My finding:</b> ExifTool showed no GPS, no Make/Model and QuickTime dates of 0000:00:00. The flight record proves photo and video events during the flight, and the files sit in the app\'s videoCache on this device. Together they support camera activity, but EXIF alone cannot place any single file on the map.','<b>ما توصلت إليه:</b> أظهر ExifTool غياب GPS وMake/Model، وتواريخ QuickTime أصفار. سجل الرحلة يثبت أحداث التصوير أثناء الرحلة، والملفات موجودة في videoCache على الجهاز. معًا يدعمان نشاط التصوير، لكن EXIF وحده لا يحدد موقع أي ملف على الخريطة.')}
+};
+</script>
+<script src="../../assets/js/case.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),L=CL,esc=cesc;
+let cur=0;
+function renderSteps(){const ol=$('#steps');ol.innerHTML=CASE.steps.map((s,i)=>'<li><button type="button" data-i="'+i+'"'+(i===cur?' aria-current="step"':'')+'><span class="n">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(L(s.t))+'</span></button></li>').join('');
+  ol.querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;renderSteps()});
+  const s=CASE.steps[cur],ar=window.LANG==='ar';
+  $('#stepd').innerHTML='<span class="k">'+(ar?'الخطوة':'Step')+' '+(cur+1)+' / '+CASE.steps.length+'</span><h3>'+esc(L(s.t))+'</h3><p style="color:var(--soft)">'+esc(L(s.d))+'</p>'+
+   (s.kv?'<dl class="kv2 ltr">'+s.kv.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>':'')+
+   '<div class="why">'+L(s.why)+'</div><div class="thumbs">'+s.ev.map(id=>evThumb(id)).join('')+'</div>'+
+   '<div class="stepnav"><button class="btn sm" type="button" id="prv"'+(cur===0?' disabled':'')+'>'+(ar?'→ السابق':'← Previous')+'</button><button class="btn sm primary" type="button" id="nxt"'+(cur===CASE.steps.length-1?' disabled':'')+'>'+(ar?'التالي ←':'Next →')+'</button></div>';
+  $('#prv').onclick=()=>{cur--;renderSteps()};$('#nxt').onclick=()=>{cur++;renderSteps()}}
+
+/* documented readings: [seconds, altitude ft, home distance ft, kind, label, evidence] */
+const P=[[0,0.0,0,'gps',X('GPS table · A · take-off','جدول GPS · A · الإقلاع'),'E09','11–16 sats'],[78,88.6,1305,'cam',X('Video started','بدء فيديو'),'E15'],[78,89.2,1306,'cam',X('Video ended','انتهاء فيديو'),'E15'],[79,101.7,1306,'cam',X('Video started','بدء فيديو'),'E15'],
+ [100,169.6,1551,'gps',X('GPS table · B','جدول GPS · B'),'E09','15–16 sats'],[100,172.9,1551,'gps',X('GPS table · C','جدول GPS · C'),'E09','12–16 sats'],[150,291.3,2410,'gps',X('GPS table · D','جدول GPS · D'),'E09','15–16 sats'],[154,321.2,2410,'gps',X('GPS table · E','جدول GPS · E'),'E09','12–16 sats'],
+ [440,26.9,43,'cam',X('Photo','صورة'),'E15'],[441,26.9,43,'cam',X('Photo','صورة'),'E15'],[442,26.9,43,'cam',X('Photo','صورة'),'E15'],[445,26.9,43,'cam',X('Video ended + photo','انتهاء فيديو + صورة'),'E15'],[445,27.2,43,'cam',X('Video started','بدء فيديو'),'E15'],[446,27.2,43,'cam',X('Photo','صورة'),'E15'],
+ [504,0.0,4,'gps',X('GPS table · end · 4 ft from Home','جدول GPS · النهاية · 4 ft من Home'),'E09','13 sats']];
+function X(en,ar){return{en,ar}}
+let sel=0;
+const W=720,H=360,ml=48,mr=16,mt=20,mb=34,T=504,A=500;
+const xs=t=>ml+(t/T)*(W-ml-mr),ya=a=>mt+(1-a/A)*(H-mt-mb-70),yd=d=>H-mb-8-(d/2500)*56;
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+'m '+String(s%60).padStart(2,'0')+'s'}
+function drawFlight(){const svg=$('#fsvg'),ar=window.LANG==='ar';let h='';
+  const aBot=ya(0);
+  h+='<rect class="gap" x="'+xs(154)+'" y="'+mt+'" width="'+(xs(440)-xs(154))+'" height="'+(H-mb-mt)+'"/>';
+  h+='<text class="gapt" x="'+((xs(154)+xs(440))/2)+'" y="'+(ya(220))+'" text-anchor="middle">'+(ar?'لا توجد قراءات في التقرير':'no readings in the report')+'</text>';
+  [0,100,200,300,400,500].forEach(v=>{h+='<line class="gridl" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ya(v)+'" y2="'+ya(v)+'"/><text class="axt" x="'+(ml-6)+'" y="'+(ya(v)+3)+'" text-anchor="end">'+v+'</text>'});
+  h+='<text class="axt" x="'+(ml-6)+'" y="'+(mt-6)+'" text-anchor="end">ft</text><text class="axt" x="'+ml+'" y="'+(mt-6)+'">'+(ar?'الارتفاع فوق نقطة الإقلاع (ft)':'altitude above take-off (ft)')+'</text>';
+  h+='<line class="maxl" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ya(456)+'" y2="'+ya(456)+'"/><text class="maxt" x="'+(W-mr)+'" y="'+(ya(456)-5)+'" text-anchor="end">'+(ar?'أقصى ارتفاع 456.0 ft (دون توقيت)':'max altitude 456.0 ft (time not given)')+'</text>';
+  const dTop=H-mb-64;h+='<line class="ax" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+(dTop)+'" y2="'+(dTop)+'"/><text class="axt" x="'+ml+'" y="'+(dTop+12)+'">'+(ar?'المسافة من Home (حتى 2,500 ft)':'distance from Home (0–2,500 ft)')+'</text>';
+  P.forEach(p=>{h+='<circle class="dpt" cx="'+xs(p[0])+'" cy="'+yd(p[2])+'" r="3"/>'});
+  h+='<line class="ax" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+(H-mb)+'" y2="'+(H-mb)+'"/>';
+  [0,60,120,180,240,300,360,420,480].forEach(t=>{h+='<text class="axt" x="'+xs(t)+'" y="'+(H-mb+16)+'" text-anchor="middle">'+(t/60)+'m</text>'});
+  h+='<text class="axt" x="'+(W-mr)+'" y="'+(H-6)+'" text-anchor="end">'+(ar?'زمن الرحلة':'flight time')+'</text>';
+  P.forEach((p,i)=>{const jitter=(p[0]===78&&p[1]===89.2)?6:(p[0]===445&&p[1]===27.2)?0:0;
+   h+='<g class="pt '+p[3]+(i===sel?' on':'')+'" data-i="'+i+'" tabindex="0" role="button" aria-label="'+fmt(p[0])+' '+p[1]+' ft"><circle cx="'+(xs(p[0])+jitter)+'" cy="'+ya(p[1])+'" r="5.5"/></g>'});
+  svg.innerHTML='<title id="fsvgT">'+(ar?'الارتفاع والمسافة من نقطة Home عبر زمن الرحلة، من القراءات الموثقة فقط':'Altitude and distance from home over flight time, documented readings only')+'</title>'+h;
+  svg.querySelectorAll('.pt').forEach(g=>{const go=()=>{sel=+g.dataset.i;drawFlight();showPt()};g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});}
+function showPt(){const p=P[sel],ar=window.LANG==='ar';
+  $('#fdet').innerHTML='<span class="k">'+(p[3]==='gps'?(ar?'قراءة GPS':'GPS reading'):(ar?'حدث كاميرا':'Camera event'))+'</span><h3 style="font-size:1.2rem">'+esc(L(p[4]))+'</h3>'+
+   '<dl class="kv2 ltr"><div><dt>flight time</dt><dd>'+fmt(p[0])+'</dd></div><div><dt>alt. above take-off</dt><dd>'+p[1].toFixed(1)+' ft</dd></div><div><dt>from home</dt><dd>'+p[2].toLocaleString('en')+' ft</dd></div>'+(p[6]?'<div><dt>GPS sats</dt><dd>'+p[6]+'</dd></div>':'<div><dt>gimbal</dt><dd>18.6° down</dd></div>')+'</dl>'+
+   '<p style="font-size:.86rem;color:var(--muted)">'+(ar?'المصدر':'Source')+': '+(p[3]==='gps'?(ar?'جدول أقمار GPS في AirData':'AirData GPS satellite table'):(ar?'جدول أحداث الكاميرا في AirData':'AirData camera-event table'))+'</p>'+evThumb(p[5])+
+   (sel>=8&&sel<=13?'<p class="why" style="margin:0;border-inline-start:3px solid var(--tag);padding:8px 12px;background:var(--well);border-radius:6px;font-size:.86rem;color:var(--soft)">'+(ar?'تجمّعت أحداث التصوير قرب نهاية الرحلة على ارتفاع منخفض وقريبًا من Home.':'Photo events cluster near the end of the flight, at low altitude and close to Home.')+'</p>':'')}
+
+function renderLimits(){const ar=window.LANG==='ar';
+  const pr=[X('A flight took place on 19 June 2018, about 8 m 22 s long.','حدوث رحلة بتاريخ 19 يونيو 2018 مدتها نحو 8 دقائق و22 ثانية.'),X('Its path, take-off and end points, altitude, speed and GPS data.','مسارها ونقطتا الإقلاع والنهاية والارتفاع والسرعة وبيانات GPS.'),X('Camera activity during the flight (Photo and Video events).','نشاط التصوير أثناء الرحلة (أحداث الصور والفيديو).'),X('A digital link between this device, DJI GO 4 and the recorded flight.','ارتباط رقمي بين هذا الجهاز وتطبيق DJI GO 4 والرحلة المسجلة.')];
+  const np=[X('Who was physically flying the drone.','هوية الشخص الذي كان يتحكم فعليًا بالطائرة.'),X('The exact location where each media file was captured, from EXIF alone.','الموقع الدقيق لالتقاط كل ملف وسائط اعتمادًا على EXIF وحده.'),X('The purpose or intent of flying near the site.','الغرض أو النية من تشغيل الطائرة قرب الموقع.'),X('That the warnings indicate abnormal activity or extra payload.','أن التحذيرات تدل على نشاط غير معتاد أو حمولة إضافية.')];
+  $('#lim').innerHTML='<div class="panel"><h3>'+(ar?'مُثبت بالأدلة':'Proven by the evidence')+'</h3><ul class="ticks proven">'+pr.map(x=>'<li>'+esc(L(x))+'</li>').join('')+'</ul></div><div class="panel"><h3>'+(ar?'غير مُثبت':'Not proven')+'</h3><ul class="ticks notp">'+np.map(x=>'<li>'+esc(L(x))+'</li>').join('')+'</ul></div>'}
+function renderConcl(){const ar=window.LANG==='ar';
+  $('#concl').innerHTML='<p>'+(ar?'تدعم الأدلة وجود الرحلة ومسارها ونشاط التصوير وارتباط بياناتها بالجهاز محل الفحص، لكنها لا تكفي بمفردها لإثبات الغرض أو النية من تشغيل الطائرة قرب الموقع.':'The evidence supports the flight, its path, its camera activity and its link to the examined device. On its own, it does not prove the purpose or intent of flying near the site.')+'</p>'+
+  '<p>'+(ar?'ظهرت تحذيرات مثل High Wind Velocity وNot Enough Force / ESC Error، لكن بيانات الطقس أظهرت رياحًا أثناء الرحلة (الدرون يتجه غربًا والرياح باتجاه الشرق)، ولم يُظهر تحليل البطارية مشكلة واضحة. لذلك لا تكفي التحذيرات وحدها دليلًا على نشاط غير معتاد أو حمولة إضافية.':'Warnings such as High Wind Velocity and Not Enough Force / ESC Error appeared, but weather data showed wind during the flight (the drone heading west, the wind blowing east), and the battery showed no clear problem. The warnings alone are not evidence of unusual activity or extra payload.')+'</p>'+
+  '<p><span class="hyp">'+(ar?'فرضية تحقيقية':'INVESTIGATIVE HYPOTHESIS')+'</span><br>'+(ar?'أظهرت الوسائط موقعًا فيه معدات وأشخاص مرتبطون بعملية تصوير، وعلمًا يحمل شعار OTV، ومنصة هبوط. وبالربط بين هذه المشاهد ونمط الرحلة وأحداث التصوير، أرجّح أن الرحلة كانت استطلاعية مرتبطة بعملية تصوير، لاستكشاف الموقع وتجربة زوايا مختلفة واختيار أماكن اللقطات المطلوبة. هذا تفسير مبني على تجميع الأدلة، وليس إثباتًا قاطعًا لغرض الرحلة.':'The media showed a site with equipment and crew tied to a film shoot, a flag with the OTV logo, and a landing pad. Combining these scenes with the flight pattern and camera events, I lean toward a scouting flight for a shoot: exploring the site, trying angles, and choosing shot locations. This is an interpretation built from the combined evidence, not proof of purpose.')+'</p>'+
+  '<div class="thumbs">'+['E21','E23','E24'].map(id=>evThumb(id)).join('')+'</div>'}
+window.renderCasePage=function(){renderSteps();drawFlight();showPt();renderLimits();renderConcl()};
+})();
+</script>
+</body>
+</html>

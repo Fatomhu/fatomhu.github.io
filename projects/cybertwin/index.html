@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberTwin Simulation | Fatmah Alhusieen</title>
+<meta name="description" content="Interactive simulation inspired by CyberTwin, a security digital twin for smart homes: monitor IoT devices, run attack scenarios, see alerts and replay incidents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script src="../../assets/js/i18n.js"></script>
+<style>
+/* Page idea: a control room for one house. The floor plan is the twin; everything else (inspector, log, replay) reads from it. */
+.crumbs{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{color:var(--tag)}
+.ct-hero{padding:46px 0 30px;border-bottom:1px solid var(--line)}
+.ct-hero h1{font-size:clamp(2.4rem,5.5vw,4rem);font-weight:800;letter-spacing:-.02em;margin:10px 0 10px}
+.ct-hero .sub{font-family:var(--display);font-size:clamp(1.1rem,2vw,1.35rem);color:var(--soft);max-width:48ch}
+html[lang="ar"] .ct-hero .sub{font-family:var(--arabic)}
+.ct-hero .banner{margin-top:22px;max-width:820px}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.jump a{font-size:.84rem;text-decoration:none;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:var(--surface)}
+.jump a:hover{color:var(--ink);border-color:var(--tag)}
+.u3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:860px){.u3{grid-template-columns:1fr}}
+.u3 .panel p{color:var(--soft);font-size:.93rem}
+.u3 .panel .mono{color:var(--tag);margin-bottom:6px;display:block}
+
+/* twin console */
+.twin{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.twin-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--well)}
+.health{display:flex;flex-wrap:wrap;gap:18px;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.health b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.health .bad b{color:var(--bad)}
+.mode{font-family:var(--mono);font-size:.72rem;color:var(--tag)}
+.twin-main{display:grid;grid-template-columns:1.55fr 1fr;min-height:520px}
+@media (max-width:980px){.twin-main{grid-template-columns:1fr}}
+.plan{position:relative;border-inline-end:1px solid var(--line);padding:10px;background:radial-gradient(circle at 50% 45%,#2a1b17 0,#1d1310 70%)}
+@media (max-width:980px){.plan{border-inline-end:0;border-bottom:1px solid var(--line)}}
+.plan svg{width:100%;height:auto;display:block;direction:ltr}
+.plan{display:flex;flex-direction:column;justify-content:center}
+@media (max-width:600px){.plan{overflow-x:auto}.plan svg{min-width:620px}.legend{min-width:0}}
+.room{fill:#24181400;stroke:#4a352e;stroke-width:1.5}
+.roomlbl{fill:#8d756c;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.link{stroke:#4a352e;stroke-width:1;stroke-dasharray:3 4}
+.link.hot{stroke:var(--bad);stroke-dasharray:none;stroke-width:1.6}
+.link.warm{stroke:var(--warn);stroke-dasharray:none}
+.dev{cursor:pointer}
+.dev circle.body{fill:#2f201b;stroke:var(--ok);stroke-width:2;transition:stroke .3s,fill .3s}
+.dev text{fill:var(--ink);font:600 10px var(--mono);pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.dev.sel circle.body{stroke:var(--tag);stroke-width:3}
+.dev.warn circle.body{stroke:var(--warn);fill:#3d2a1a}
+.dev.crit circle.body{stroke:var(--bad);fill:#4a1f1f}
+.dev.off circle.body{stroke:#6b5a54;fill:#221815}
+.dev.off text{fill:#6b5a54}
+.dev.contained circle.body{stroke:var(--plan);fill:#2c2238}
+.dev .ring{fill:none;stroke:var(--bad);stroke-width:2;opacity:0}
+.dev.crit .ring{animation:ping 1.4s ease-out infinite}
+@keyframes ping{0%{r:14;opacity:.9}100%{r:30;opacity:0}}
+.dev:focus-visible circle.body{stroke:var(--tag);stroke-width:3}
+.hub rect{fill:#3a2620;stroke:var(--tag);stroke-width:1.5}
+.hub text{fill:var(--ink);font:600 10px var(--mono);text-anchor:middle}
+.intruder{opacity:0;transition:opacity .4s}
+.intruder.on{opacity:1}
+.intruder circle{fill:#4a1f1f;stroke:var(--bad);stroke-width:2}
+.intruder text{fill:var(--bad);font:600 10px var(--mono);text-anchor:middle}
+.pkt{fill:var(--ok)}
+.pkt.bad{fill:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;padding:8px 6px 2px;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid;margin-inline-end:5px;vertical-align:-1px}
+
+.side{display:flex;flex-direction:column}
+.insp{padding:16px 18px;border-bottom:1px solid var(--line)}
+.insp h3{font-size:1.25rem}
+.insp .meta{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.7rem;padding:2px 9px;border-radius:999px;border:1px solid currentColor}
+.badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}.badge.crit{color:var(--bad)}.badge.off{color:#9a8780}.badge.contained{color:var(--plan)}
+.tele{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.tele div{background:var(--well);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.tele dt{font-family:var(--mono);font-size:.66rem;color:var(--muted);text-transform:uppercase}
+.tele dd{margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.spark{margin-top:10px;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.spark .mono{font-size:.66rem;color:var(--muted)}
+.spark svg{width:100%;height:46px;display:block}
+.topic{margin-top:10px;font-family:var(--mono);font-size:.72rem;color:var(--soft);background:var(--well);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:92px;overflow:auto}
+.topic div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topic .k{color:var(--tag)}
+.ctrl{padding:16px 18px;display:grid;gap:12px}
+.ctrl .lbl{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.scen{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.scen button{background:var(--well);border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-align:start;font-size:.84rem;color:var(--soft)}
+.scen button[aria-pressed="true"]{border-color:var(--tag);color:var(--ink);background:#3a2620}
+.scen button:disabled{opacity:.45;cursor:not-allowed}
+.target{font-size:.85rem;color:var(--soft)}
+.target b{color:var(--ink)}
+
+.lower{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+@media (max-width:980px){.lower{grid-template-columns:1fr}}
+.logp{padding:14px 18px;border-inline-end:1px solid var(--line)}
+@media (max-width:980px){.logp{border-inline-end:0;border-bottom:1px solid var(--line)}}
+.logp h4,.alertp h4{font-family:var(--mono);font-size:.72rem;font-weight:500;color:var(--tag);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+html[lang="ar"] .logp h4,html[lang="ar"] .alertp h4{letter-spacing:0}
+.events{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:260px;overflow:auto}
+.events li{display:grid;grid-template-columns:62px 12px 1fr;gap:8px;align-items:start;font-size:.84rem;padding:5px 6px;border-radius:6px;color:var(--soft)}
+.events li.cur{background:#3a2620;color:var(--ink)}
+.events time{font-family:var(--mono);font-size:.72rem;color:var(--muted);direction:ltr}
+.events .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--muted)}
+.events .info .dot{background:var(--ok)}.events .warn .dot{background:var(--warn)}.events .crit .dot{background:var(--bad)}.events .resp .dot{background:var(--plan)}
+.empty{color:var(--muted);font-size:.86rem}
+.alertp{padding:14px 18px}
+.acard{border:1px solid #6b2c2c;background:#2e1716;border-radius:10px;padding:14px;animation:flash .6s ease}
+@keyframes flash{from{box-shadow:0 0 0 3px rgba(240,122,122,.45)}to{box-shadow:0 0 0 0 rgba(240,122,122,0)}}
+.acard h5{font-family:var(--display);font-size:1.05rem;margin:6px 0 8px}
+html[lang="ar"] .acard h5{font-family:var(--arabic)}
+.acard dl{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;margin:0;font-size:.84rem}
+.acard dt{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.acard dd{margin:0;color:var(--soft)}
+.replay{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line);background:var(--well);flex-wrap:wrap}
+.replay input[type=range]{flex:1;min-width:160px;accent-color:#f4a3bd}
+.replay .mono{font-size:.72rem;color:var(--muted)}
+.caveat{font-size:.78rem;color:var(--muted);padding:10px 18px;border-top:1px solid var(--line)}
+
+/* architecture */
+.arch{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:18px}
+.arch svg{width:100%;height:auto;display:block}
+.anode{cursor:pointer}
+.anode rect{fill:#2f201b;stroke:#5a4038;stroke-width:1.5;transition:stroke .2s,fill .2s}
+.anode:hover rect,.anode.on rect{stroke:var(--tag);fill:#3a2620}
+.anode text{fill:var(--ink);font:600 13px var(--display);text-anchor:middle}
+.anode text.s{fill:var(--muted);font:400 10.5px var(--mono)}
+html[lang="ar"] .anode text{font-family:var(--arabic)}
+.aflow{stroke:#7a5a50;stroke-width:1.6;fill:none;marker-end:url(#arr)}
+.dockerbox{fill:none;stroke:#5a4038;stroke-dasharray:6 5}
+.dockerlbl{fill:#8d756c;font:500 11px var(--mono)}
+.ainfo{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--well);padding:14px 16px;min-height:64px}
+.ainfo b{font-family:var(--display);font-size:1.05rem}
+html[lang="ar"] .ainfo b{font-family:var(--arabic)}
+.ainfo p{color:var(--soft);font-size:.9rem;margin-top:4px}
+.facts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:18px}
+.facts2 div{background:var(--surface);padding:14px 16px}
+.facts2 strong{display:block;font-family:var(--display);font-size:1.7rem;font-weight:800;line-height:1.1}
+.facts2 span{font-size:.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand ltr" href="../../index.html">fatmah<b>@</b>dfir:~$</a>
+    <div class="navr">
+      <div class="navlinks">
+        <a href="#understand" data-i18n="nav.u">Understand</a>
+        <a href="#experience" data-i18n="nav.e">Simulation</a>
+        <a href="#architecture" data-i18n="nav.a">Architecture</a>
+        <a href="#deep" data-i18n="nav.d">Deep dive</a>
+        <a href="../../index.html#projects" data-i18n="nav.back">All projects</a>
+      </div>
+      <button class="langbtn" type="button" lang="ar">العربية</button>
+    </div>
+  </div>
+</nav>
+
+<header class="ct-hero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../../index.html#projects" data-i18n="crumb">Portfolio / Projects</a> / CyberTwin</div>
+    <h1>CyberTwin</h1>
+    <p class="sub" data-i18n="sub">A security digital twin for smart homes: monitor every IoT device, catch the attack, and see it happen inside the house.</p>
+    <div class="banner" role="note"><b>⚠</b><span data-i18n="banner"><b>Illustrative simulation.</b> This page is inspired by my graduation project. It is not a copy of the original system and not a live detection engine. Devices, data, rules and timings here are simulated to explain the idea.</span></div>
+    <div class="jump">
+      <a href="#understand" data-i18n="j1">1 · What it is</a><a href="#experience" data-i18n="j2">2 · Run an attack</a><a href="#architecture" data-i18n="j3">3 · How data flows</a><a href="#deep" data-i18n="j4">4 · Scenario details</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- UNDERSTAND -->
+<section class="block" id="understand" style="padding:56px 0">
+  <div class="wrap">
+    <div class="u3">
+      <div class="panel"><span class="mono" data-i18n="u1.k">THE PROBLEM</span><h3 data-i18n="u1.h">Smart homes are hard to watch</h3><p data-i18n="u1.p">A home can hold dozens of connected devices with weak passwords, unencrypted traffic and old firmware. When something goes wrong, raw logs do not show which device was hit, where it is, or what it affected.</p></div>
+      <div class="panel"><span class="mono" data-i18n="u2.k">THE IDEA</span><h3 data-i18n="u2.h">Give the house a digital twin</h3><p data-i18n="u2.p">A digital twin is a live model that mirrors the real home: every device, its state and its connections. Security events are drawn onto that model, so an alert becomes "the front-door lock in the entrance" instead of a line in a log.</p></div>
+      <div class="panel"><span class="mono" data-i18n="u3.k">TRY IT</span><h3 data-i18n="u3.h">Attack the house yourself</h3><p data-i18n="u3.p">Below is a twin of a 20-device home. Click any device to inspect it, choose one of five attack scenarios, and watch the twin raise the alert. Then replay the incident step by step.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section class="block" id="experience" style="padding-top:40px">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>02</b> / <span data-i18n="idx.e">simulation</span></div><div><h2 data-i18n="e.h">Run an attack on the twin</h2><p data-i18n="e.p">Pick a device, pick a scenario, press Run. The twin shows what changes on the network, raises the alert, and records everything for replay.</p></div></div>
+
+    <div class="twin">
+      <div class="twin-top">
+        <div class="health">
+          <span><span data-i18n="h.online">Online</span> <b id="hOnline">20/20</b></span>
+          <span><span data-i18n="h.msgs">Messages/s</span> <b id="hRate">0</b></span>
+          <span id="hAlertsWrap"><span data-i18n="h.alerts">Active alerts</span> <b id="hAlerts">0</b></span>
+        </div>
+        <span class="mode" id="modeLbl">● LIVE · SIMULATED</span>
+      </div>
+
+      <div class="twin-main">
+        <div class="plan">
+          <svg id="house" viewBox="0 0 800 540" role="img" aria-labelledby="houseTitle"><title id="houseTitle">Floor plan of the simulated smart home with 20 devices connected to a central hub</title></svg>
+          <div class="legend">
+            <span><i style="border-color:var(--ok)"></i><span data-i18n="lg.ok">normal</span></span>
+            <span><i style="border-color:var(--warn)"></i><span data-i18n="lg.warn">suspicious</span></span>
+            <span><i style="border-color:var(--bad)"></i><span data-i18n="lg.crit">under attack</span></span>
+            <span><i style="border-color:#6b5a54"></i><span data-i18n="lg.off">offline</span></span>
+            <span><i style="border-color:var(--plan)"></i><span data-i18n="lg.cont">contained</span></span>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="insp" id="insp" aria-live="polite"></div>
+          <div class="ctrl">
+            <div class="lbl" data-i18n="c.scen">Attack scenario</div>
+            <div class="scen" id="scen" role="group"></div>
+            <p class="target" id="targetLine"></p>
+            <div class="row"><button class="btn primary sm" id="runBtn" type="button" data-i18n="c.run">Run scenario</button><button class="btn sm" id="resetBtn" type="button" data-i18n="c.reset">Reset house</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lower">
+        <div class="logp"><h4 data-i18n="l.h">Event timeline</h4><ul class="events" id="events"></ul></div>
+        <div class="alertp"><h4 data-i18n="a.h">Security alert</h4><div id="alertBox"></div></div>
+      </div>
+
+      <div class="replay">
+        <button class="btn sm" id="playBtn" type="button" disabled data-i18n="r.play">▶ Replay incident</button>
+        <input type="range" id="scrub" min="0" max="0" value="0" disabled aria-label="Replay position">
+        <span class="mono" id="scrubLbl">—</span>
+      </div>
+      <p class="caveat" data-i18n="caveat">All devices, messages, thresholds and timings on this page are simulated for explanation. They are not measurements from the original project.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="block" id="architecture">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>03</b> / <span data-i18n="idx.a">architecture</span></div><div><h2 data-i18n="ar.h">How data flows</h2><p data-i18n="ar.p">A simplified view of the path from a device to the twin interface. It shows the role of each layer, not the internal design of the original project. Click a block to see what it does.</p></div></div>
+    <div class="arch">
+      <svg id="archSvg" viewBox="0 0 1000 360" role="img" aria-labelledby="archTitle"><title id="archTitle">Simplified data flow: devices, integration and messaging, backend API, detection engine, storage, twin interface</title></svg>
+      <div class="ainfo" id="ainfo" aria-live="polite"></div>
+    </div>
+    <div class="facts2">
+      <div><strong>20</strong><span data-i18n="fx.dev">smart-home devices in the original project</span></div>
+      <div><strong>4 + 16</strong><span data-i18n="fx.split">physical + simulated devices</span></div>
+      <div><strong>5</strong><span data-i18n="fx.scen">attack scenarios covered</span></div>
+      <div><strong class="ltr" style="font-size:1.05rem;line-height:1.5">Home Assistant · MQTT · FastAPI · PostgreSQL · Redis · Docker</strong><span data-i18n="fx.stack">project tech stack</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- DEEP DIVE -->
+<section class="block" id="deep">
+  <div class="wrap">
+    <div class="sec-head"><div class="idx"><b>04</b> / <span data-i18n="idx.d">deep dive</span></div><div><h2 data-i18n="d.h">The five scenarios</h2><p data-i18n="d.p">What each attack looks like, what the twin watches for in this simulation, and how it appears on the model.</p></div></div>
+    <div class="tbl"><table><thead><tr><th data-i18n="d.c1">Scenario</th><th data-i18n="d.c2">What the attacker does</th><th data-i18n="d.c3">Signals the twin watches</th><th data-i18n="d.c4">How it shows in the twin</th></tr></thead><tbody id="deepRows"></tbody></table></div>
+
+    <div class="two" style="margin-top:28px">
+      <div class="panel">
+        <h3 data-i18n="why.h">Why a twin helps security</h3>
+        <ul class="ticks" id="whyList"></ul>
+      </div>
+      <div class="panel">
+        <h3 data-i18n="nx.h">Talking points for an interview</h3>
+        <ul class="ticks" id="talkList"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap"><a href="../../index.html#projects" style="color:var(--muted)" data-i18n="foot.back">← Back to all projects</a><em data-i18n="foot.q">Turning curiosity into investigation, and investigation into stronger security.</em></div></footer>
+
+<script>
+window.I18N={ar:{
+ 'nav.u':'الفكرة','nav.e':'المحاكاة','nav.a':'البنية','nav.d':'التفاصيل','nav.back':'كل المشاريع','crumb':'البورتفوليو / المشاريع',
+ 'sub':'توأم رقمي أمني للمنزل الذكي: يراقب كل جهاز إنترنت أشياء، ويلتقط الهجوم، ويعرضه وهو يحدث داخل المنزل.',
+ 'banner':'<b>محاكاة توضيحية.</b> هذه الصفحة مستوحاة من مشروع تخرجي، وليست نسخة من النظام الأصلي ولا نظام كشف يعمل مباشرة. الأجهزة والبيانات والقواعد والتوقيتات هنا محاكاة لشرح الفكرة.',
+ 'j1':'1 · ما هو','j2':'2 · شغّل هجومًا','j3':'3 · تدفق البيانات','j4':'4 · تفاصيل السيناريوهات',
+ 'u1.k':'المشكلة','u1.h':'المنزل الذكي صعب المراقبة','u1.p':'قد يحتوي المنزل على عشرات الأجهزة المتصلة بكلمات مرور ضعيفة واتصالات غير مشفرة وبرمجيات قديمة. وعند حدوث مشكلة، لا توضح السجلات الخام أي جهاز تأثر، ولا مكانه، ولا ما الذي تأثر به.',
+ 'u2.k':'الفكرة','u2.h':'امنح المنزل توأمًا رقميًا','u2.p':'التوأم الرقمي نموذج حي يعكس المنزل الحقيقي: كل جهاز وحالته واتصالاته. تُرسم الأحداث الأمنية على هذا النموذج، فيصبح التنبيه "قفل الباب الأمامي في المدخل" بدلًا من سطر في سجل.',
+ 'u3.k':'جرّبها','u3.h':'هاجم المنزل بنفسك','u3.p':'في الأسفل توأم لمنزل يحتوي 20 جهازًا. اضغط على أي جهاز لاستكشافه، واختر أحد سيناريوهات الهجوم الخمسة، وشاهد التوأم يطلق التنبيه، ثم أعد استعراض الحادثة خطوة بخطوة.',
+ 'idx.e':'المحاكاة','e.h':'شغّل هجومًا على التوأم','e.p':'اختر جهازًا وسيناريو ثم اضغط تشغيل. يعرض التوأم ما يتغير في الشبكة، ويطلق التنبيه، ويسجل كل شيء لإعادة الاستعراض.',
+ 'h.online':'متصل','h.msgs':'رسائل/ث','h.alerts':'تنبيهات نشطة',
+ 'lg.ok':'طبيعي','lg.warn':'مشبوه','lg.crit':'تحت الهجوم','lg.off':'غير متصل','lg.cont':'معزول',
+ 'c.scen':'سيناريو الهجوم','c.run':'شغّل السيناريو','c.reset':'إعادة ضبط المنزل',
+ 'l.h':'التسلسل الزمني للأحداث','a.h':'التنبيه الأمني','r.play':'▶ إعادة استعراض الحادثة','r.pause':'❚❚ إيقاف مؤقت',
+ 'caveat':'جميع الأجهزة والرسائل والعتبات والتوقيتات في هذه الصفحة محاكاة للشرح، وليست قياسات من المشروع الأصلي.',
+ 'idx.a':'البنية','ar.h':'كيف تتدفق البيانات','ar.p':'عرض مبسط للمسار من الجهاز إلى واجهة التوأم. يوضح دور كل طبقة، ولا يعكس التصميم الداخلي للمشروع الأصلي. اضغط على أي مربع لمعرفة وظيفته.',
+ 'fx.dev':'جهاز منزل ذكي في المشروع الأصلي','fx.split':'أجهزة حقيقية + أجهزة محاكاة','fx.scen':'سيناريوهات هجوم','fx.stack':'التقنيات المستخدمة في المشروع',
+ 'idx.d':'التفاصيل','d.h':'السيناريوهات الخمسة','d.p':'كيف يبدو كل هجوم، وما الذي يراقبه التوأم في هذه المحاكاة، وكيف يظهر على النموذج.','d.c1':'السيناريو','d.c2':'ماذا يفعل المهاجم','d.c3':'الإشارات التي يراقبها التوأم','d.c4':'كيف يظهر في التوأم',
+ 'why.h':'كيف يساعد التوأم في الأمن','nx.h':'نقاط للحديث في المقابلة',
+ 'foot.back':'→ العودة إلى كل المشاريع','foot.q':'من الفضول إلى التحقيق، ومن التحقيق إلى أمن أقوى.',
+ /* dynamic */
+ 'live':'● مباشر · محاكاة','replaying':'● إعادة استعراض','room':'الغرفة','type':'النوع','status':'الحالة','topic':'موضوع MQTT','rate':'معدل الرسائل','recent':'آخر الرسائل',
+ 'st.ok':'طبيعي','st.warn':'مشبوه','st.crit':'تحت الهجوم','st.off':'غير متصل','st.contained':'معزول',
+ 'target':'الهدف:','targetHint':'اضغط على جهاز في المخطط لتغيير الهدف.','noEvents':'لا توجد أحداث بعد. شغّل سيناريو لتبدأ.','noAlert':'لا توجد تنبيهات. المنزل يعمل بشكل طبيعي.',
+ 'a.dev':'الجهاز','a.obs':'ما لاحظه التوأم','a.rule':'منطق الكشف (محاكاة)','a.attck':'أقرب تقنية ATT&CK','a.resp':'الاستجابة المقترحة','sev.crit':'حرج','sev.high':'مرتفع','sev.med':'متوسط',
+ 'step':'خطوة','of':'من','pickFirst':'اختر سيناريو أولًا.','running':'السيناريو قيد التشغيل…'
+}};
+</script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L=o=>o==null?'':typeof o==='string'?o:(window.LANG==='ar'&&o.ar?o.ar:o.en);
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- house model (device set chosen for this simulation) ---------- */
+const rooms=[
+ {id:'entrance',x:20,y:20,w:200,h:200,n:{en:'Entrance',ar:'المدخل'}},
+ {id:'living',x:220,y:20,w:330,h:270,n:{en:'Living room',ar:'غرفة المعيشة'}},
+ {id:'kitchen',x:550,y:20,w:230,h:200,n:{en:'Kitchen',ar:'المطبخ'}},
+ {id:'office',x:20,y:220,w:200,h:150,n:{en:'Office',ar:'المكتب'}},
+ {id:'bedroom',x:550,y:220,w:230,h:300,n:{en:'Bedroom',ar:'غرفة النوم'}},
+ {id:'garage',x:20,y:370,w:530,h:150,n:{en:'Garage & yard',ar:'الكراج والحديقة'}}
+];
+const HUB={x:385,y:215};
+const types={
+ lock:{c:'LK',n:{en:'Smart lock',ar:'قفل ذكي'},rate:.4,tele:()=>[['state',{en:'Locked',ar:'مقفل'}],['battery',r(78,82)+'%']]},
+ cam:{c:'CM',n:{en:'Camera',ar:'كاميرا'},rate:3,tele:()=>[['stream',r(24,30)+' fps'],['bitrate',(r(18,24)/10).toFixed(1)+' Mbps']]},
+ motion:{c:'MS',n:{en:'Motion sensor',ar:'حساس حركة'},rate:.3,tele:()=>[['motion',{en:'None',ar:'لا يوجد'}],['battery',r(60,64)+'%']]},
+ tv:{c:'TV',n:{en:'Smart TV',ar:'تلفاز ذكي'},rate:1.2,tele:()=>[['power',{en:'Standby',ar:'استعداد'}],['app',{en:'—',ar:'—'}]]},
+ speaker:{c:'SP',n:{en:'Smart speaker',ar:'سماعة ذكية'},rate:.8,tele:()=>[['mic',{en:'Wake-word only',ar:'كلمة التنبيه فقط'}],['volume',r(20,24)+'%']]},
+ light:{c:'LT',n:{en:'Light',ar:'إضاءة'},rate:.3,tele:()=>[['power',{en:'On',ar:'تعمل'}],['brightness',r(60,70)+'%']]},
+ thermo:{c:'TH',n:{en:'Thermostat',ar:'منظم حرارة'},rate:.6,tele:()=>[['temp',(r(212,218)/10).toFixed(1)+' °C'],['target','22.0 °C']]},
+ plug:{c:'PL',n:{en:'Smart plug',ar:'قابس ذكي'},rate:.5,tele:()=>[['power',r(38,46)+' W'],['relay',{en:'On',ar:'يعمل'}]]},
+ contact:{c:'WS',n:{en:'Window sensor',ar:'حساس نافذة'},rate:.2,tele:()=>[['window',{en:'Closed',ar:'مغلقة'}],['battery',r(70,73)+'%']]},
+ fridge:{c:'FR',n:{en:'Smart fridge',ar:'ثلاجة ذكية'},rate:.5,tele:()=>[['temp',(r(35,40)/10).toFixed(1)+' °C'],['door',{en:'Closed',ar:'مغلق'}]]},
+ smoke:{c:'SD',n:{en:'Smoke detector',ar:'كاشف دخان'},rate:.2,tele:()=>[['smoke',{en:'Clear',ar:'لا يوجد'}],['battery',r(88,90)+'%']]},
+ leak:{c:'WL',n:{en:'Water leak sensor',ar:'حساس تسرب مياه'},rate:.2,tele:()=>[['leak',{en:'Dry',ar:'جاف'}],['battery',r(66,68)+'%']]},
+ purifier:{c:'AP',n:{en:'Air purifier',ar:'منقي هواء'},rate:.5,tele:()=>[['PM2.5',r(6,11)+' µg/m³'],['fan',{en:'Auto',ar:'تلقائي'}]]},
+ garage:{c:'GD',n:{en:'Garage door',ar:'باب الكراج'},rate:.3,tele:()=>[['door',{en:'Closed',ar:'مغلق'}],['last move','08:12']]},
+ sprinkler:{c:'SR',n:{en:'Sprinkler controller',ar:'متحكم الري'},rate:.3,tele:()=>[['zone',{en:'Idle',ar:'متوقف'}],['next run','05:30']]}
+};
+function r(a,b){return Math.round(a+Math.random()*(b-a))}
+const devices=[
+ ['lock1','lock','entrance',70,70,{en:'Front door',ar:'الباب الأمامي'}],['cam1','cam','entrance',165,70,{en:'Doorbell',ar:'جرس الباب'}],['ms1','motion','entrance',115,165,{en:'Hallway',ar:'الممر'}],
+ ['tv1','tv','living',270,70],['sp1','speaker','living',350,70],['lt1','light','living',440,70,{en:'Ceiling',ar:'السقف'}],['th1','thermo','living',505,140],['pl1','plug','living',275,250,{en:'Lamp',ar:'المصباح'}],['ws1','contact','living',505,250],
+ ['fr1','fridge','kitchen',610,70],['sd1','smoke','kitchen',725,70],['wl1','leak','kitchen',665,170],
+ ['pl2','plug','office',70,265,{en:'Desk',ar:'المكتب'}],['lt2','light','office',165,325,{en:'Desk lamp',ar:'مصباح المكتب'}],
+ ['lt3','light','bedroom',605,275,{en:'Bedside',ar:'جانب السرير'}],['ap1','purifier','bedroom',725,330],['cam2','cam','bedroom',605,455,{en:'Indoor',ar:'داخلية'}],
+ ['gd1','garage','garage',85,445],['cam3','cam','garage',270,445,{en:'Driveway',ar:'الممر الخارجي'}],['sr1','sprinkler','garage',455,445]
+].map(([id,type,room,x,y,label])=>({id,type,room,x,y,label,status:'ok',rate:types[type].rate,tele:types[type].tele(),rates:[]}));
+const byId=Object.fromEntries(devices.map(d=>[d.id,d]));
+const devName=d=>L(types[d.type].n)+(d.label?' · '+L(d.label):'');
+const roomName=id=>L(rooms.find(x=>x.id===id).n);
+const topicOf=d=>'home/'+d.room+'/'+d.id+'/state';
+
+/* ---------- draw ---------- */
+const svg=$('#house');
+const gRooms=sv('g',{},svg),gLinks=sv('g',{},svg),gPk=sv('g',{},svg),gDev=sv('g',{},svg);
+rooms.forEach(rm=>{sv('rect',{class:'room',x:rm.x,y:rm.y,width:rm.w,height:rm.h,rx:4},gRooms);rm.lbl=sv('text',{class:'roomlbl',x:rm.x+10,y:rm.y+rm.h-10},gRooms)});
+devices.forEach(d=>{d.link=sv('line',{class:'link',x1:d.x,y1:d.y,x2:HUB.x,y2:HUB.y},gLinks)});
+const hub=sv('g',{class:'hub'},gDev);sv('rect',{x:HUB.x-46,y:HUB.y-18,width:92,height:36,rx:8},hub);const hubT=sv('text',{x:HUB.x,y:HUB.y-2},hub);hubT.textContent='HUB';const hubS=sv('text',{x:HUB.x,y:HUB.y+11,style:'font-size:8px;fill:#b89c93'},hub);hubS.textContent='MQTT broker';
+const intr=sv('g',{class:'intruder'},gDev);sv('circle',{cx:395,cy:505,r:16},intr);const intrT=sv('text',{x:395,y:509},intr);intrT.textContent='??';
+const intrLink=sv('line',{class:'link hot',x1:395,y1:489,x2:HUB.x,y2:HUB.y+18,style:'opacity:0'},gLinks);
+devices.forEach(d=>{const g=sv('g',{class:'dev',tabindex:'0',role:'button'},gDev);sv('circle',{class:'ring',cx:d.x,cy:d.y,r:14},g);sv('circle',{class:'body',cx:d.x,cy:d.y,r:17},g);const tx=sv('text',{x:d.x,y:d.y},g);tx.textContent=types[d.type].c;
+  d.title=sv('title',{},g);d.g=g;g.addEventListener('click',()=>select(d.id));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(d.id)}})});
+
+/* ---------- state ---------- */
+let selected='lock1',scenario=null,running=false,frames=[],events=[],alert=null,replayIdx=-1,playing=false,ghost=false,timer=null;
+function paint(){devices.forEach(d=>{d.g.setAttribute('class','dev '+d.status+(d.id===selected?' sel':''));d.g.setAttribute('aria-label',devName(d)+', '+t('st.'+d.status,d.status));d.title.textContent=devName(d);
+  d.link.setAttribute('class','link'+(d.status==='crit'?' hot':d.status==='warn'?' warn warm':''))});
+  intr.setAttribute('class','intruder'+(ghost?' on':''));intrLink.style.opacity=ghost?1:0;
+  const on=devices.filter(d=>d.status!=='off').length;$('#hOnline').textContent=on+'/20';
+  $('#hAlerts').textContent=alert?1:0;$('#hAlertsWrap').className=alert?'bad':'';
+  $('#modeLbl').textContent=replayIdx>=0&&replayIdx<frames.length-1||playing?t('replaying','● REPLAYING'):t('live','● LIVE · SIMULATED')}
+function totalRate(){return devices.reduce((s,d)=>s+(d.status==='off'?0:d.rate),0)}
+
+/* ---------- inspector ---------- */
+function renderInsp(){const d=byId[selected];const st=d.status;
+  const rates=d.rates.slice(-30);const max=Math.max(1,...rates);const pts=rates.map((v,i)=>(i*(200/29)).toFixed(1)+','+(44-v/max*40).toFixed(1)).join(' ');
+  const msgs=(d.msgs||[]).slice(-4).map(m=>'<div><span class="k">'+esc(m[0])+'</span> '+esc(m[1])+'</div>').join('');
+  $('#insp').innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h3>'+esc(devName(d))+'</h3><div class="meta">'+t('room','Room')+': '+esc(roomName(d.room))+' · <span class="ltr">'+d.id+'</span></div></div><span class="badge '+st+'">'+t('st.'+st,{ok:'Normal',warn:'Suspicious',crit:'Under attack',off:'Offline',contained:'Contained'}[st])+'</span></div>'+
+   '<dl class="tele">'+d.tele.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(L(v))+'</dd></div>').join('')+'<div><dt>'+t('rate','msg rate')+'</dt><dd class="ltr">'+(st==='off'?'0':(d.rate*60).toFixed(0))+' /min</dd></div><div><dt>'+t('topic','MQTT topic')+'</dt><dd class="ltr" style="font-family:var(--mono);font-size:.72rem;word-break:break-all">'+topicOf(d)+'</dd></div></dl>'+
+   '<div class="spark"><span class="mono">'+t('rate','msg rate')+' · 30s</span><svg viewBox="0 0 200 46" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="'+(st==='crit'?'#f07a7a':st==='warn'?'#eab06e':'#8fd3a6')+'" stroke-width="1.6"/></svg></div>'+
+   (msgs?'<div class="topic ltr" aria-label="recent messages">'+msgs+'</div>':'');
+  updateTargetLine()}
+function select(id){selected=id;paint();renderInsp();renderScen()}
+
+/* ---------- scenarios (simulated logic) ---------- */
+const X=(en,ar)=>({en,ar});
+const S={
+ access:{n:X('Unauthorized access','الوصول غير المصرح'),ok:['lock','cam','garage','thermo','speaker','tv','plug','light'],sev:'crit',attck:'T1110 Brute Force · T1078 Valid Accounts',
+  steps:d=>[
+   [0,'info',X('New client connects to the broker and targets '+devName(d),'عميل جديد يتصل بالوسيط ويستهدف '+devName(d)),{}],
+   [2,'warn',X('6 failed authentication attempts in 20 s','6 محاولات مصادقة فاشلة خلال 20 ثانية'),{status:'warn',msg:['auth','FAIL client=unknown-7f3a']}],
+   [4,'warn',X('14 failed attempts, same client, password list pattern','14 محاولة فاشلة من نفس العميل بنمط قائمة كلمات مرور'),{status:'warn',rate:3}],
+   [6,'crit',X('Successful login from the unknown client','تسجيل دخول ناجح من العميل المجهول'),{status:'crit',msg:['auth','OK client=unknown-7f3a']}],
+   [7,'crit',X('Command executed outside the normal schedule','تنفيذ أمر خارج الجدول المعتاد'),{status:'crit',tele:0,msg:['cmd','unlock / disable']},'alert'],
+   [10,'resp',X('Response: session revoked, credentials rotated, device isolated','الاستجابة: إلغاء الجلسة وتغيير بيانات الدخول وعزل الجهاز'),{status:'contained',rate:.2}]],
+  alert:{t:X('Brute force followed by successful access','محاولات تخمين تلاها وصول ناجح'),obs:X('Burst of failed logins from one new client, then a success and an unscheduled command.','دفعة من محاولات الدخول الفاشلة من عميل جديد، ثم دخول ناجح وأمر خارج الجدول.'),rule:X('≥ 5 failed auth from one client within 60 s, followed by a success → critical','5 محاولات فاشلة أو أكثر من عميل واحد خلال 60 ثانية يتبعها نجاح ← حرج'),resp:X('Revoke the session, rotate device credentials, review which client paired.','إلغاء الجلسة، وتغيير بيانات دخول الجهاز، ومراجعة العميل الذي اقترن به.')},
+  deep:[X('Guesses or reuses credentials to take control of a device.','يخمّن أو يعيد استخدام بيانات الدخول للسيطرة على جهاز.'),X('Failed-auth bursts, new client IDs, commands outside schedule.','دفعات المصادقة الفاشلة، ومعرّفات عملاء جديدة، وأوامر خارج الجدول.'),X('Device turns amber, then red; command appears in the timeline.','يتحول الجهاز إلى البرتقالي ثم الأحمر، ويظهر الأمر في التسلسل الزمني.')]},
+ dos:{n:X('DoS / DDoS','حجب الخدمة'),ok:null,sev:'high',attck:'T1498 Network Denial of Service · T1499 Endpoint DoS',
+  steps:d=>[
+   [0,'info',X('Message rate to '+devName(d)+' starts rising','معدل الرسائل إلى '+devName(d)+' يبدأ بالارتفاع'),{rate:5}],
+   [2,'warn',X('Traffic at ~20× the device baseline','الحركة تقارب 20 ضعف المعدل المعتاد للجهاز'),{status:'warn',rate:20,bad:true}],
+   [4,'crit',X('Heartbeat missed 3 times, response time climbing','فقدان نبضة الاتصال 3 مرات وزمن الاستجابة يرتفع'),{status:'crit',rate:40,bad:true},'alert'],
+   [6,'crit',X('Device unreachable: marked offline in the twin','الجهاز لا يستجيب: يظهر غير متصل في التوأم'),{status:'off',rate:0}],
+   [9,'resp',X('Response: source rate-limited at the broker, device back online','الاستجابة: تقييد معدل المصدر عند الوسيط وعودة الجهاز للاتصال'),{status:'ok',rate:'base'}]],
+  alert:{t:X('Flood against a device','إغراق جهاز بالطلبات'),obs:X('Message rate far above baseline, missed heartbeats, device went offline.','معدل رسائل أعلى بكثير من المعتاد، وفقدان نبضات الاتصال، ثم انقطاع الجهاز.'),rule:X('Rate > 10× baseline for 30 s, or 3 missed heartbeats → high','معدل يفوق 10 أضعاف المعتاد لمدة 30 ثانية أو فقدان 3 نبضات ← مرتفع'),resp:X('Rate-limit or block the source at the broker; isolate the noisy client.','تقييد المصدر أو حظره عند الوسيط وعزل العميل المسبب.')},
+  deep:[X('Floods a device or the broker until it stops responding.','يغرق الجهاز أو الوسيط بالطلبات حتى يتوقف عن الاستجابة.'),X('Messages per second vs baseline, heartbeats, latency.','عدد الرسائل مقارنة بالمعتاد، ونبضات الاتصال، وزمن الاستجابة.'),X('Packets turn red and speed up, then the device greys out.','تتحول الحزم إلى الأحمر وتتسارع، ثم يصبح الجهاز رماديًا.')]},
+ spoof:{n:X('Spoofing','انتحال الهوية'),ok:['thermo','lock','motion','contact','smoke','leak','plug','fridge','purifier'],sev:'high',attck:'T1557 Adversary-in-the-Middle (closest match)',
+  steps:d=>[
+   [0,'info',X('Second client announces itself as '+d.id,'عميل ثانٍ يعرّف نفسه بأنه '+d.id),{ghost:true}],
+   [2,'warn',X('Same device ID seen from two network addresses','نفس معرّف الجهاز يظهر من عنوانين مختلفين'),{status:'warn',msg:['session','duplicate id from 192.168.1.66']}],
+   [4,'warn',X('Telemetry contradicts the twin (values jump with no cause)','القراءات تتعارض مع التوأم (قفزات بلا سبب)'),{status:'warn',tele:1,msg:['state','value jump']}],
+   [5,'crit',X('Twin flags identity conflict on '+devName(d),'التوأم يرصد تعارض هوية على '+devName(d)),{status:'crit'},'alert'],
+   [8,'resp',X('Response: duplicate session dropped, device re-enrolled with a new key','الاستجابة: إسقاط الجلسة المكررة وإعادة تسجيل الجهاز بمفتاح جديد'),{status:'contained',ghost:false}]],
+  alert:{t:X('Device identity conflict','تعارض في هوية الجهاز'),obs:X('One device ID on two addresses and readings that disagree with the twin state.','معرّف جهاز واحد على عنوانين، وقراءات تخالف حالة التوأم.'),rule:X('Same device ID from 2+ sources, or telemetry outside physical bounds → high','نفس المعرّف من مصدرين أو أكثر، أو قراءات خارج الحدود الفيزيائية ← مرتفع'),resp:X('Drop the duplicate session and re-enroll the device with a fresh key.','إسقاط الجلسة المكررة وإعادة تسجيل الجهاز بمفتاح جديد.')},
+  deep:[X('Pretends to be a trusted device to send false data or commands.','ينتحل صفة جهاز موثوق لإرسال بيانات أو أوامر مزيفة.'),X('Duplicate IDs, address changes, readings outside physical limits.','تكرار المعرّفات، وتغير العناوين، وقراءات خارج الحدود الفيزيائية.'),X('A ghost node appears; the real device turns amber, then red.','تظهر عقدة مجهولة، ويتحول الجهاز الحقيقي إلى البرتقالي ثم الأحمر.')]},
+ eaves:{n:X('Eavesdropping','التنصت'),ok:null,sev:'med',attck:'T1040 Network Sniffing',
+  steps:d=>[
+   [0,'info',X('Unknown host joins the home network','جهاز مجهول ينضم إلى شبكة المنزل'),{ghost:true}],
+   [2,'warn',X('ARP table on the gateway changes unexpectedly','جدول ARP في البوابة يتغير بشكل غير متوقع'),{msg:['net','arp change: gateway mac']}],
+   [4,'warn',X('Unencrypted MQTT from '+devName(d)+' readable on the segment','رسائل MQTT غير مشفرة من '+devName(d)+' قابلة للقراءة على الشبكة'),{status:'warn',msg:['mqtt','plaintext on 1883']}],
+   [5,'crit',X('Twin flags possible traffic interception','التوأم يرصد احتمال اعتراض الحركة'),{status:'warn'},'alert'],
+   [8,'resp',X('Response: TLS enforced on the broker, unknown host isolated','الاستجابة: فرض TLS على الوسيط وعزل الجهاز المجهول'),{status:'ok',ghost:false}]],
+  alert:{t:X('Possible traffic interception','احتمال اعتراض الحركة'),obs:X('New host on the segment, ARP change, and plaintext MQTT from the device.','جهاز جديد على الشبكة، وتغير في ARP، ورسائل MQTT غير مشفرة من الجهاز.'),rule:X('Unknown host + ARP change + plaintext topic → medium','جهاز مجهول + تغير ARP + موضوع غير مشفر ← متوسط'),resp:X('Enforce TLS on the broker and move IoT devices to their own VLAN.','فرض TLS على الوسيط ونقل أجهزة إنترنت الأشياء إلى شبكة VLAN مستقلة.')},
+  deep:[X('Listens to device traffic to steal readings, tokens or routines.','يتنصت على حركة الأجهزة لسرقة القراءات أو الرموز أو أنماط الاستخدام.'),X('New hosts, ARP changes, unencrypted topics.','أجهزة جديدة، وتغيرات ARP، ومواضيع غير مشفرة.'),X('An unknown node appears outside the rooms, linked to the hub.','تظهر عقدة مجهولة خارج الغرف مرتبطة بالمحور.')]},
+ fw:{n:X('Firmware / malware','البرمجيات الثابتة / البرمجيات الخبيثة'),ok:['cam','tv','speaker','plug','fridge','garage','lock','thermo','purifier'],sev:'crit',attck:'T1542 Pre-OS Boot (closest match)',
+  steps:d=>[
+   [0,'info',X('Firmware update pushed to '+devName(d)+' from an unrecognized source','تحديث برمجي يُرسل إلى '+devName(d)+' من مصدر غير معروف'),{msg:['ota','update from 203.0.113.9']}],
+   [2,'warn',X('Firmware hash differs from the known-good baseline','بصمة البرمجيات الثابتة تختلف عن النسخة الموثوقة'),{status:'warn'}],
+   [3,'warn',X('Device reboots','الجهاز يعيد التشغيل'),{status:'off'}],
+   [5,'crit',X('New outbound connection to an external address after reboot','اتصال خارجي جديد بعد إعادة التشغيل'),{status:'crit',rate:6,bad:true,msg:['net','outbound 203.0.113.9:4444']},'alert'],
+   [8,'resp',X('Response: device quarantined, known-good firmware to be restored','الاستجابة: عزل الجهاز تمهيدًا لاستعادة النسخة الموثوقة'),{status:'contained',rate:.1}]],
+  alert:{t:X('Untrusted firmware and outbound beacon','برمجيات غير موثوقة واتصال خارجي'),obs:X('Unrecognized update source, hash mismatch, reboot, then a new external connection.','مصدر تحديث غير معروف، واختلاف البصمة، وإعادة تشغيل، ثم اتصال خارجي جديد.'),rule:X('Firmware hash ≠ baseline, or new external destination after update → critical','بصمة مختلفة عن الأساس، أو وجهة خارجية جديدة بعد التحديث ← حرج'),resp:X('Quarantine the device, restore known-good firmware, investigate the update path.','عزل الجهاز، واستعادة النسخة الموثوقة، والتحقيق في مسار التحديث.')},
+  deep:[X('Plants modified firmware or malware to control the device long-term.','يزرع برمجيات ثابتة معدلة أو برمجيات خبيثة للسيطرة على الجهاز لفترة طويلة.'),X('Firmware hashes, update sources, new outbound destinations.','بصمات البرمجيات الثابتة، ومصادر التحديث، والوجهات الخارجية الجديدة.'),X('Device drops offline during reboot, then returns red with a beacon.','يختفي الجهاز أثناء إعادة التشغيل ثم يعود باللون الأحمر مع اتصال خارجي.')]}
+};
+const order=['access','dos','spoof','eaves','fw'];
+function compatible(k,d){return !S[k].ok||S[k].ok.includes(d.type)}
+function renderScen(){const box=$('#scen');box.innerHTML='';const d=byId[selected];
+  order.forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=L(S[k].n);b.setAttribute('aria-pressed',scenario===k?'true':'false');b.disabled=running||!compatible(k,d);
+   if(!compatible(k,d))b.title=window.LANG==='ar'?'غير مناسب لهذا الجهاز':'Not applicable to this device';
+   b.onclick=()=>{scenario=k;renderScen();updateTargetLine()};box.appendChild(b)});
+  if(scenario&&!compatible(scenario,d)){scenario=null}}
+function updateTargetLine(){const d=byId[selected];$('#targetLine').innerHTML=(scenario?'<b>'+esc(L(S[scenario].n))+'</b> → ':'')+t('target','Target:')+' <b>'+esc(devName(d))+'</b>. <span class="muted">'+t('targetHint','Click a device on the plan to change the target.')+'</span>'}
+
+/* ---------- running & recording ---------- */
+function snapshot(){return{st:devices.map(d=>[d.status,d.rate,d.tele.map(x=>x.slice()),(d.msgs||[]).slice(-6)]),ghost,alert,n:events.length,bad:badSet.slice()}}
+function restore(f){devices.forEach((d,i)=>{d.status=f.st[i][0];d.rate=f.st[i][1];d.tele=f.st[i][2].map(x=>x.slice());d.msgs=f.st[i][3].slice()});ghost=f.ghost;alert=f.alert;badSet=f.bad.slice()}
+let badSet=[],baseSnap=null;
+function fmt(s){const m=Math.floor(s/60),x=s%60;return 'T+'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+const tamper={lock:[['state',X('Unlocked','مفتوح')]],thermo:[['temp','35.8 °C']],motion:[['motion',X('Detected','مرصودة')]],contact:[['window',X('Open','مفتوحة')]],smoke:[['smoke',X('ALARM','إنذار')]],leak:[['leak',X('Wet','رطب')]],plug:[['power','0 W']],fridge:[['temp','11.4 °C']],purifier:[['PM2.5','180 µg/m³']],cam:[['stream',X('Disabled','معطلة')]],garage:[['door',X('Open','مفتوح')]],speaker:[['mic',X('Always on','يعمل دائمًا')]],tv:[['app',X('Unknown app','تطبيق مجهول')]],light:[['power',X('Off','مطفأة')]]};
+async function run(){if(running)return;if(!scenario){$('#targetLine').innerHTML='<span style="color:var(--warn)">'+t('pickFirst','Pick a scenario first.')+'</span>';return}
+  resetHouse(true);running=true;renderScen();$('#runBtn').disabled=true;$('#playBtn').disabled=true;$('#scrub').disabled=true;
+  const d=byId[selected],sc=S[scenario];baseSnap=snapshot();frames=[{snap:baseSnap,ev:-1}];
+  const steps=sc.steps(d);
+  for(let i=0;i<steps.length;i++){const [ts,lv,text,fx,isAlert]=steps[i];
+    await wait(i===0?300:Math.min(1400,(ts-steps[i-1][0])*420+300));
+    if(fx.status)d.status=fx.status;
+    if(fx.rate!=null)d.rate=fx.rate==='base'?types[d.type].rate:types[d.type].rate*fx.rate;
+    if(fx.bad!=null){badSet=fx.bad?[d.id]:[]} if(fx.status==='ok'||fx.status==='contained'||fx.status==='off')badSet=[];
+    if(fx.ghost!=null)ghost=fx.ghost;
+    if(fx.tele!=null&&tamper[d.type]){tamper[d.type].forEach(([k,v])=>{const row=d.tele.find(x=>x[0]===k);if(row)row[1]=v})}
+    if(fx.msg){d.msgs=d.msgs||[];d.msgs.push([topicOf(d).replace('/state','/'+fx.msg[0]),fx.msg[1]])}
+    events.push({ts,lv,i,sc:scenario,dev:d.id});
+    if(isAlert)alert={sc:scenario,dev:d.id,ts};
+    frames.push({snap:snapshot(),ev:events.length-1});
+    replayIdx=frames.length-1;paint();renderInsp();renderEvents();renderAlert()}
+  running=false;$('#runBtn').disabled=false;renderScen();setupScrub()}
+function wait(ms){return new Promise(res=>setTimeout(res,reduce?Math.min(ms,250):ms))}
+function renderEvents(){const ul=$('#events');if(!events.length){ul.innerHTML='<li class="empty" style="display:block">'+t('noEvents','No events yet. Run a scenario to start.')+'</li>';return}
+  const cur=frames[replayIdx]?frames[replayIdx].ev:events.length-1;
+  ul.innerHTML=events.map((e,i)=>'<li class="'+e.lv+(i===cur?' cur':'')+'" style="'+(i>cur?'opacity:.35':'')+'"><time>'+fmt(e.ts)+'</time><span class="dot"></span><span>'+esc(L(S[e.sc].steps(byId[e.dev])[e.i][2]))+'</span></li>').join('');
+  const c=ul.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'})}
+function renderAlert(){const b=$('#alertBox');if(!alert){b.innerHTML='<p class="empty">'+t('noAlert','No alerts. The house is operating normally.')+'</p>';return}
+  const sc=S[alert.sc],a=sc.alert,d=byId[alert.dev];const sevL={crit:t('sev.crit','Critical'),high:t('sev.high','High'),med:t('sev.med','Medium')}[sc.sev];
+  b.innerHTML='<div class="acard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="mono" style="color:var(--bad);font-size:.72rem">● CYBERTWIN ALERT · '+fmt(alert.ts)+'</span><span class="sev '+(sc.sev==='med'?'med':'high')+'">'+sevL+'</span></div><h5>'+esc(L(a.t))+'</h5><dl>'+
+   '<dt>'+t('a.dev','Device')+'</dt><dd>'+esc(devName(d))+' · '+esc(roomName(d.room))+'</dd><dt>'+t('a.obs','What the twin saw')+'</dt><dd>'+esc(L(a.obs))+'</dd><dt>'+t('a.rule','Detection logic (simulated)')+'</dt><dd>'+esc(L(a.rule))+'</dd><dt>'+t('a.attck','Closest ATT&CK')+'</dt><dd class="ltr">'+esc(sc.attck)+'</dd><dt>'+t('a.resp','Suggested response')+'</dt><dd>'+esc(L(a.resp))+'</dd></dl></div>'}
+
+/* ---------- replay ---------- */
+function setupScrub(){const s=$('#scrub');s.max=frames.length-1;s.value=frames.length-1;s.disabled=false;$('#playBtn').disabled=false;updScrubLbl()}
+function updScrubLbl(){$('#scrubLbl').textContent=frames.length?t('step','step')+' '+replayIdx+' '+t('of','of')+' '+(frames.length-1):'—'}
+function goFrame(i){replayIdx=i;restore(frames[i].snap);paint();renderInsp();renderEvents();renderAlert();$('#scrub').value=i;updScrubLbl()}
+$('#scrub').addEventListener('input',e=>{stopPlay();goFrame(+e.target.value)});
+async function play(){if(playing){stopPlay();return}playing=true;$('#playBtn').textContent=t('r.pause','❚❚ Pause');
+  for(let i=(replayIdx>=frames.length-1?0:replayIdx);i<frames.length;i++){if(!playing)return;goFrame(i);await wait(i===0?600:1100)}
+  stopPlay()}
+function stopPlay(){playing=false;$('#playBtn').textContent=t('r.play','▶ Replay incident');paint()}
+$('#playBtn').onclick=play;
+
+/* ---------- reset ---------- */
+function resetHouse(keepScenario){stopPlay();devices.forEach(d=>{d.status='ok';d.rate=types[d.type].rate;d.tele=types[d.type].tele();d.msgs=[]});ghost=false;alert=null;badSet=[];events=[];frames=[];replayIdx=-1;
+  if(!keepScenario)scenario=null;$('#scrub').disabled=true;$('#scrub').max=0;$('#playBtn').disabled=true;paint();renderInsp();renderEvents();renderAlert();renderScen();updScrubLbl()}
+$('#runBtn').onclick=run;$('#resetBtn').onclick=()=>{if(!running)resetHouse(false)};
+
+/* ---------- live traffic ---------- */
+const pk=[];let last=performance.now(),acc={},tick=0;
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  devices.forEach(d=>{if(d.status==='off')return;acc[d.id]=(acc[d.id]||0)+d.rate*dt*(reduce?0:1);while(acc[d.id]>=1){acc[d.id]-=1;if(pk.length<160){const c=sv('circle',{class:'pkt'+(badSet.includes(d.id)?' bad':''),r:2.4,cx:d.x,cy:d.y},gPk);pk.push({c,d,p:0})}}});
+  for(let i=pk.length-1;i>=0;i--){const o=pk[i];o.p+=dt*1.3;if(o.p>=1){o.c.remove();pk.splice(i,1);continue}o.c.setAttribute('cx',o.d.x+(HUB.x-o.d.x)*o.p);o.c.setAttribute('cy',o.d.y+(HUB.y-o.d.y)*o.p)}
+  requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+setInterval(()=>{tick++;devices.forEach(d=>{d.rates.push(d.status==='off'?0:d.rate*(0.85+Math.random()*.3));if(d.rates.length>60)d.rates.shift();
+  if(!running&&!playing&&d.status==='ok'&&tick%3===0){const fresh=types[d.type].tele();d.tele=d.tele.map((x,i)=>typeof x[1]==='string'&&typeof fresh[i][1]==='string'?fresh[i]:x)}});
+  $('#hRate').textContent=totalRate().toFixed(1);if(!running)renderInsp();else renderInsp()},1000);
+
+/* ---------- architecture ---------- */
+const A=[
+ {id:'dev',x:20,y:120,w:150,h:120,t:X('Devices','الأجهزة'),s:'4 physical + 16 simulated',d:X('Smart-home devices publish their state and accept commands. The original project mixed physical devices with simulated ones.','أجهزة المنزل الذكي ترسل حالتها وتستقبل الأوامر. جمع المشروع الأصلي بين أجهزة حقيقية وأجهزة محاكاة.')},
+ {id:'int',x:215,y:70,w:160,h:80,t:X('Device integration','تكامل الأجهزة'),s:'Home Assistant',d:X('Connects to the devices and exposes their state and controls in one place.','يتصل بالأجهزة ويجمع حالتها والتحكم بها في مكان واحد.')},
+ {id:'msg',x:215,y:210,w:160,h:80,t:X('Messaging','نقل الرسائل'),s:'MQTT broker',d:X('Lightweight publish/subscribe messaging that carries device events to the platform.','نظام رسائل خفيف بنمط النشر والاشتراك ينقل أحداث الأجهزة إلى المنصة.')},
+ {id:'api',x:420,y:140,w:150,h:80,t:X('Backend API','الواجهة الخلفية'),s:'FastAPI',d:X('Receives events, keeps the twin state up to date and serves data to the interface.','يستقبل الأحداث ويحدّث حالة التوأم ويقدم البيانات للواجهة.')},
+ {id:'det',x:615,y:40,w:160,h:80,t:X('Detection engine','محرك الكشف'),s:'scenario rules',d:X('Checks the event stream against the five attack scenarios and raises alerts.','يفحص تدفق الأحداث مقابل سيناريوهات الهجوم الخمسة ويطلق التنبيهات.')},
+ {id:'db',x:615,y:150,w:160,h:60,t:X('Event store','مخزن الأحداث'),s:'PostgreSQL',d:X('Keeps the history of events and alerts, which makes investigation and replay possible.','يحفظ سجل الأحداث والتنبيهات، مما يتيح التحقيق وإعادة الاستعراض.')},
+ {id:'cache',x:615,y:240,w:160,h:60,t:X('Live state','الحالة الحية'),s:'Redis',d:X('Fast in-memory store for the current state the twin needs right now.','مخزن سريع في الذاكرة للحالة الحالية التي يحتاجها التوأم مباشرة.')},
+ {id:'ui',x:820,y:120,w:160,h:120,t:X('Twin interface','واجهة التوأم'),s:'dashboard · 3D',d:X('The digital twin itself: devices on a model of the home, alerts, timeline and replay.','التوأم الرقمي نفسه: الأجهزة على نموذج المنزل، والتنبيهات، والتسلسل الزمني، وإعادة الاستعراض.')}
+];
+const flows=[['dev','int'],['dev','msg'],['int','api'],['msg','api'],['api','det'],['api','db'],['api','cache'],['det','ui'],['db','ui'],['cache','ui']];
+const asvg=$('#archSvg');let aSel='det';
+function drawArch(){asvg.innerHTML='<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a5a50"/></marker></defs>';
+  sv('rect',{class:'dockerbox',x:200,y:25,width:590,height:305,rx:14},asvg);const dl=sv('text',{class:'dockerlbl',x:214,y:320},asvg);dl.textContent=window.LANG==='ar'?'الخدمات تعمل داخل حاويات Docker':'services run in Docker containers';
+  const c=id=>A.find(a=>a.id===id);
+  flows.forEach(([f,to])=>{const a=c(f),b=c(to);const x1=a.x+a.w,y1=a.y+a.h/2,x2=b.x,y2=b.y+b.h/2;const mx=(x1+x2)/2;sv('path',{class:'aflow',d:'M'+x1+','+y1+' C'+mx+','+y1+' '+mx+','+y2+' '+(x2-2)+','+y2},asvg)});
+  A.forEach(a=>{const g=sv('g',{class:'anode'+(a.id===aSel?' on':''),tabindex:'0',role:'button'},asvg);sv('rect',{x:a.x,y:a.y,width:a.w,height:a.h,rx:10},g);
+   const t1=sv('text',{x:a.x+a.w/2,y:a.y+a.h/2-3},g);t1.textContent=L(a.t);const t2=sv('text',{class:'s',x:a.x+a.w/2,y:a.y+a.h/2+15},g);t2.textContent=a.s;
+   const pick=()=>{aSel=a.id;drawArch()};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}})});
+  const s=c(aSel);$('#ainfo').innerHTML='<b>'+esc(L(s.t))+'</b> <span class="mono muted ltr">· '+esc(s.s)+'</span><p>'+esc(L(s.d))+'</p>'}
+
+/* ---------- deep dive ---------- */
+function renderDeep(){$('#deepRows').innerHTML=order.map(k=>'<tr><td>'+esc(L(S[k].n))+'</td>'+S[k].deep.map(x=>'<td>'+esc(L(x))+'</td>').join('')+'</tr>').join('');
+  $('#whyList').innerHTML=[X('Context: an alert is tied to a specific device, room and set of connections.','السياق: يرتبط التنبيه بجهاز محدد وغرفة ومجموعة اتصالات.'),X('Correlation: several weak signals on one device become one clear incident.','الربط: عدة إشارات ضعيفة على جهاز واحد تتحول إلى حادثة واضحة.'),X('Replay: the event history lets you rewind and see how an attack unfolded.','إعادة الاستعراض: سجل الأحداث يتيح الرجوع ومشاهدة تطور الهجوم.'),X('Safe testing: attacks can be simulated on the twin without touching real devices.','الاختبار الآمن: يمكن محاكاة الهجمات على التوأم دون المساس بالأجهزة الحقيقية.'),X('Privacy: processing can stay local to the home.','الخصوصية: يمكن أن تبقى المعالجة محلية داخل المنزل.')].map(x=>'<li>'+esc(L(x))+'</li>').join('');
+  $('#talkList').innerHTML=[X('Start with the problem: IoT visibility, not just detection.','ابدئي بالمشكلة: ضعف الرؤية في إنترنت الأشياء، وليس الكشف فقط.'),X('Run Unauthorized Access on the front-door lock to show the full alert story.','شغّلي سيناريو الوصول غير المصرح على قفل الباب لعرض قصة التنبيه كاملة.'),X('Use Replay to walk through the timeline like an incident review.','استخدمي إعادة الاستعراض لشرح التسلسل كأنها مراجعة حادثة.'),X('Open the architecture and explain why events are stored for investigation.','افتحي البنية واشرحي لماذا تُخزن الأحداث للتحقيق.'),X('Make clear this page is a simulation inspired by the project.','وضّحي أن هذه الصفحة محاكاة مستوحاة من المشروع.')].map(x=>'<li>'+esc(L(x))+'</li>').join('')}
+
+function relabel(){rooms.forEach(rm=>rm.lbl.textContent=L(rm.n));paint();renderInsp();renderScen();renderEvents();renderAlert();updScrubLbl();drawArch();renderDeep();if(!playing)$('#playBtn').textContent=t('r.play','▶ Replay incident')}
+document.addEventListener('langchange',relabel);
+scenario='access';
+})();
+</script>
+</body>
+</html>
