@@ -341,18 +341,41 @@ $('#hsRun').onclick=async()=>{if(hsBusy)return;hsBusy=true;const s=hs[hsAtk()],o
 $('#hsReset').onclick=()=>{$('#hsOut').innerHTML='<span class="idle">Choose a scenario and run it to see the alert.</span>'};
 
 /* case files: titles and categories only, until each report is reviewed */
-const cases=[['Drone','DJI Phantom Investigation'],['Drone','Canada Flight Investigation'],['Computer','Mr. John Disk Investigation'],['Computer','Deleted Virtual Machine Investigation'],['Computer','Windows Case INC-8941'],['Computer','Windows Case INC-7324'],['Computer','External Boot & Magnify Investigation'],['Computer','Write Blocker & Evidence Acquisition'],['Computer','Windows Artifacts & Timeline Analysis'],['Mobile','Android Forensics – ALEAPP'],['Mobile','iOS Forensics – iLEAPP'],['Mobile','Magnet AXIOM Mobile Investigation'],['Mobile','Mobile Location Artifacts'],['Mobile','OWASP aGoat Application Analysis'],['Network','Emotet PCAP Analysis 1'],['Network','Emotet PCAP Analysis 2'],['Network','Rhadamanthys Stealer Investigation'],['Network','HTTP C2 Traffic Investigation'],['Network','SMTP Phishing Investigation'],['Network','SQL Injection Investigation'],['Memory','Volatility 3 Memory Analysis']];
+const cases=[ /* fixed case IDs: they no longer depend on list order */
+ ['Drone','DJI Phantom Investigation','DF-01'],
+ ['Drone','Canada Flight Investigation','DF-02'],
+ ['Computer','Mr. John Disk Investigation','DF-03'],
+ ['Computer','Deleted Virtual Machine Investigation','DF-04'],
+ ['Computer','Windows Case INC-8941','DF-05'],
+ ['Computer','Windows Case INC-7324','DF-06'],
+ ['Computer','External Boot & Magnify Investigation','DF-07'],
+ ['Computer','Write Blocker & Evidence Acquisition','DF-08'],
+ ['Computer','Windows Artifacts & Timeline Analysis','DF-09'],
+ ['Mobile','Android Forensics – ALEAPP','DF-10'],
+ ['Mobile','iOS Forensics – iLEAPP','DF-11'],
+ ['Mobile','Magnet AXIOM Mobile Investigation','DF-12'],
+ ['Mobile','Mobile Location Artifacts','DF-13'],
+ ['Mobile','OWASP aGoat Application Analysis','DF-14'],
+ ['Network','Emotet PCAP Analysis 1','DF-15'],
+ ['Network','Emotet PCAP Analysis 2','DF-16'],
+ ['Network','Rhadamanthys Stealer Investigation','DF-17'],
+ ['Network','HTTP C2 Traffic Investigation','DF-18'],
+ ['Network','SMTP Phishing Investigation','DF-19'],
+ ['Network','SQL Injection Investigation','DF-20'],
+ ['Memory','Volatility 3 Memory Analysis','DF-21']
+];
 const droneNote={en:'Beyond the lab cases shown here, I have hands-on experience analyzing data from real flights within Saudi Arabia: reconstructing flight paths and analyzing the related digital evidence. Some of this work is not available to show, to protect confidentiality.',ar:'إلى جانب القضايا المختبرية المعروضة هنا، لدي خبرة عملية في تحليل بيانات رحلات حقيقية داخل المملكة العربية السعودية، وإعادة بناء مسارات الطيران وتحليل الأدلة الرقمية المرتبطة بها. بعض هذه الأعمال غير متاح للعرض حفاظًا على السرية.'};
 const catName={All:{en:'All',ar:'الكل'},Drone:{en:'Drone Forensics',ar:'تحقيقات الدرونز'},Computer:{en:'Computer Forensics',ar:'تحقيقات الحواسيب'},Mobile:{en:'Mobile Forensics',ar:'تحقيقات الجوالات'},Network:{en:'Network Forensics',ar:'تحقيقات الشبكات'},Memory:{en:'Memory Forensics',ar:'تحقيقات الذاكرة'}};
 function renderCaseSection(){filterBar('#caseFilters',['All','Drone','Computer','Mobile','Network','Memory'],c=>c==='All'?cases.length:cases.filter(x=>x[0]===c).length,f=>{const g=$('#caseGrid');g.innerHTML='';
   const dn=$('#droneNote');dn.style.display=(f==='All'||f==='Drone')?'':'none';dn.innerHTML='<b>'+esc(L(catName.Drone))+'</b><span>'+esc(L(droneNote))+'</span>';
-  cases.filter(c=>f==='All'||c[0]===f).forEach(c=>{const id='DF-'+String(cases.indexOf(c)+1).padStart(2,'0');
+  cases.filter(c=>f==='All'||c[0]===f).forEach(c=>{const id=c[2];
    const live=casePages[c[1]];
    if(live){g.appendChild(el('a',{class:'card',href:live.href},'<div class="cat">'+id+' · '+esc(L(catName[c[0]]))+'</div><h3>'+esc(L(live.t))+'</h3><p>'+esc(L(live.p))+'</p><div class="foot"><span>'+t('interactive','Interactive case file')+'</span><span>'+t('open','Open →')+'</span></div>'));return}
    const b=el('button',{class:'card',type:'button'},'<div class="cat">'+id+' · '+esc(L(catName[c[0]]))+'</div><h3 class="ltr" style="text-align:inherit">'+esc(c[1])+'</h3><div class="foot"><span>'+t('soon','Page in preparation')+'</span><span>'+t('open','Open →')+'</span></div>');
    b.onclick=()=>openDlg(id+' · '+L(catName[c[0]]),c[1],[[L({en:'Status',ar:'الحالة'}),P()]]);g.appendChild(b)})},c=>L(catName[c]))}
 const casePages={
  'DJI Phantom Investigation':{href:'cases/dji-phantom/index.html',t:{en:'A drone flight rebuilt from an iPad backup',ar:'إعادة بناء رحلة درون من نسخة احتياطية لجهاز iPad'},p:{en:'DJI Phantom 4 Pro V2 · iMazing, AirData, ExifTool · evidence chain and flight rebuild.',ar:'DJI Phantom 4 Pro V2 · iMazing وAirData وExifTool · سلسلة الأدلة وإعادة بناء الرحلة.'}},
+ 'Rhadamanthys Stealer Investigation':{href:'cases/rhadamanthys/index.html',t:{en:'A fake installer, AutoIt injection logic and three TLS sessions',ar:'مثبّت مزيّف ومنطق حقن AutoIt وثلاث جلسات TLS'},p:{en:'Team case · PCAP, TCP byte accounting, certificate match, VirusTotal correlation · evidence kept apart from association.',ar:'قضية جماعية · PCAP وحساب بايتات TCP وتطابق الشهادة وربط VirusTotal · الدليل منفصل عن الارتباط.'}},
  'Canada Flight Investigation':{href:'cases/canada-flight/index.html',t:{en:'Circles over an energy site, and a 0 m exclusion alert',ar:'دوائر فوق منشأة طاقة، وتنبيه استبعاد عند 0 m'},p:{en:'Flight-log incident review · altitude breaches, PlaneDAA avoidance, three explanations weighed.',ar:'مراجعة حادثة من سجل الرحلة · تجاوزات الارتفاع وتفادي PlaneDAA وموازنة ثلاثة تفسيرات.'}}
 };
 
@@ -360,7 +383,7 @@ const casePages={
 const mw=[
  ['Remcos RAT',{en:'Static and dynamic analysis: encrypted configuration, RC4, mutex, persistence and memory analysis. Includes a PE section and entropy explorer.',ar:'تحليل ثابت وديناميكي: الإعدادات المشفرة، وRC4، وMutex، وآليات الاستمرار، وتحليل الذاكرة. يتضمن مستكشفًا لأقسام PE والإنتروبي.'},'cases/remcos-rat/index.html'],
  ['Lab 0 – Malware Analysis',{en:'Report to be added.',ar:'يُضاف التقرير لاحقًا.'}],
- ['Rhadamanthys Stealer',{en:'Network traffic analysis, file extraction, AutoIt analysis and deobfuscation. Chain: Armed.scr → AutoIt → Rhadamanthys.a3x. The same investigation as case file DF-16.',ar:'تحليل حركة الشبكة، واستخراج الملفات، وتحليل AutoIt وفك طبقات الإخفاء. سلسلة التنفيذ: Armed.scr ← AutoIt ← Rhadamanthys.a3x. وهو التحقيق نفسه في ملف القضية DF-16.'}],
+ ['Rhadamanthys Stealer',{en:'Team case: a padded fake installer, an obfuscated batch and CAB chain, AutoIt bytecode decompiled to injection logic, and an API behaviour explorer. Same page as the network case file, opened from the malware side.',ar:'قضية جماعية: مثبّت مزيّف محشو، وسلسلة Batch وCAB مموّهة، وشيفرة AutoIt مفكوكة إلى منطق حقن، ومستكشف لسلوك الواجهات. الصفحة نفسها لملف قضية الشبكات، من زاوية البرمجيات الخبيثة.'},'cases/rhadamanthys/index.html#re'],
  ['Static Analysis · 4 samples',{en:'PE headers, entropy, packing, imports and obfuscation.',ar:'تحليل ترويسات PE والإنتروبي والتغليف والاستيرادات والإخفاء.'}],
  ['Dynamic Analysis · 4 samples',{en:'Processes, file activity, network connections and runtime behavior.',ar:'تحليل العمليات والملفات والاتصالات وسلوك البرمجيات أثناء التشغيل.'}],
  ['Reverse Engineering & CTF',{en:'Assembly, control flow, registers, breakpoints and validation routines.',ar:'تحليل Assembly وتدفق التنفيذ والمسجلات ونقاط التوقف ودوال التحقق.'}]
@@ -394,16 +417,16 @@ function renderCerts(){const g=$('#certGrid');g.innerHTML='';certs.forEach(c=>{c
 
 /* arsenal. kind: hands = hands-on use (confirmed by Fatmah); training = cooperative training, nature of use to be detailed from the training report; team = team project, personal contribution to be detailed; hidden = under review, not shown.
    Links only point to work on this site that documents the tool. */
-const R_={en:'Remcos RAT analysis',ar:'تحليل Remcos RAT',href:'cases/remcos-rat/index.html'},D1={en:'DF-01 DJI Phantom',ar:'DF-01 DJI Phantom',href:'cases/dji-phantom/index.html'},D2={en:'DF-02 Canada Flight',ar:'DF-02 Canada Flight',href:'cases/canada-flight/index.html'},WZ={en:'Healthcare SOC lab',ar:'مختبر SOC الصحي',href:'#soc'},TR={en:'Cooperative training, Ministry of Hajj and Umrah',ar:'التدريب التعاوني، وزارة الحج والعمرة'},TI={en:'Integrated Threat Intelligence Platform (team project)',ar:'منصة استخبارات التهديدات المتكاملة (مشروع جماعي)'},QT={en:'QUTRAN (team project)',ar:'قطران (مشروع جماعي)',href:'projects/qutran/index.html'},CT={en:'CyberTwin (graduation project)',ar:'CyberTwin (مشروع التخرج)',href:'projects/cybertwin/index.html'};
+const RH={en:'Rhadamanthys case (team)',ar:'قضية Rhadamanthys (جماعية)',href:'cases/rhadamanthys/index.html'},R_={en:'Remcos RAT analysis',ar:'تحليل Remcos RAT',href:'cases/remcos-rat/index.html'},D1={en:'DF-01 DJI Phantom',ar:'DF-01 DJI Phantom',href:'cases/dji-phantom/index.html'},D2={en:'DF-02 Canada Flight',ar:'DF-02 Canada Flight',href:'cases/canada-flight/index.html'},WZ={en:'Healthcare SOC lab',ar:'مختبر SOC الصحي',href:'#soc'},TR={en:'Cooperative training, Ministry of Hajj and Umrah',ar:'التدريب التعاوني، وزارة الحج والعمرة'},TI={en:'Integrated Threat Intelligence Platform (team project)',ar:'منصة استخبارات التهديدات المتكاملة (مشروع جماعي)'},QT={en:'QUTRAN (team project)',ar:'قطران (مشروع جماعي)',href:'projects/qutran/index.html'},CT={en:'CyberTwin (graduation project)',ar:'CyberTwin (مشروع التخرج)',href:'projects/cybertwin/index.html'};
 const ars=[
  [{en:'Digital Forensics',ar:'التحقيق الجنائي الرقمي'},[['AirData',[D1,D2],'hands'],['ExifTool',[D1],'hands'],['iMazing',[D1],'hands'],['Autopsy',[],'hands'],['FTK Imager',[],'hands'],['Magnet AXIOM',[],'hands'],['Volatility 3',[],'hands'],['Eric Zimmerman Tools',[],'hands'],['ALEAPP',[],'hands'],['iLEAPP',[],'hidden']]],
- [{en:'Malware Analysis & Reverse Engineering',ar:'تحليل البرمجيات الخبيثة والهندسة العكسية'},[['IDA',[R_],'hands'],['Detect It Easy',[R_],'hands'],['PEview',[R_],'hands'],['PEStudio',[R_],'hands'],['ANY.RUN',[R_],'hands'],['Process Monitor',[R_],'hands'],['Process Explorer',[R_],'hands'],['HxD',[],'hands'],['UPX',[],'hands'],['CyberChef',[],'hands']]],
- [{en:'SOC & Detection',ar:'مركز العمليات والكشف'},[['Detection Engineering',[WZ,QT],'hands'],['Wazuh',[WZ],'hands'],['Sysmon',[WZ,R_],'hands'],['VirusTotal',[WZ,R_],'hands'],['Splunk',[TR],'training']]],
+ [{en:'Malware Analysis & Reverse Engineering',ar:'تحليل البرمجيات الخبيثة والهندسة العكسية'},[['IDA',[R_],'hands'],['Detect It Easy',[R_],'hands'],['PEview',[R_],'hands'],['PEStudio',[R_],'hands'],['ANY.RUN',[R_],'hands'],['Process Monitor',[R_],'hands'],['Process Explorer',[R_],'hands'],['HxD',[],'hands'],['UPX',[],'hands'],['CyberChef',[],'hands'],['Binary Refinery',[RH],'team']]],
+ [{en:'SOC & Detection',ar:'مركز العمليات والكشف'},[['Detection Engineering',[WZ,QT],'hands'],['Wazuh',[WZ],'hands'],['Sysmon',[WZ,R_],'hands'],['VirusTotal',[WZ,R_,RH],'hands'],['Splunk',[TR],'training']]],
  [{en:'OT, IoT & Cyber-Physical Security',ar:'أمن الأنظمة الصناعية وإنترنت الأشياء والأنظمة السيبرانية-الفيزيائية'},[['OT & ICS Security',[QT],'hands'],['Cyber-Physical Systems Security',[QT],'hands'],['IoT Security',[CT,QT],'hands'],['Cyber-Physical Digital Forensics',[QT],'hands'],['Digital Twin Simulation',[CT,QT],'hands'],['Webots',[QT],'hands'],['Arduino & Sensor Integration',[QT],'hands'],['MQTT & Mosquitto',[CT,QT],'hands'],['Node-RED',[QT],'hands'],['ThingsBoard',[QT],'hands']]],
  [{en:'AI Agents',ar:'وكلاء الذكاء الاصطناعي'},[['AI Agent Customization',[QT],'hands'],['Hermes Agent',[QT],'hands']]],
  [{en:'Threat Intelligence',ar:'استخبارات التهديدات'},[['MITRE ATT&CK Navigator',[],'hands'],['MISP',[TI],'team'],['TheHive',[TI],'team'],['Cortex',[TI],'team'],['Recorded Future',[TR],'training']]],
- [{en:'Network & Vulnerability',ar:'الشبكات والثغرات'},[['Wireshark',[],'hands'],['Nessus',[TR],'training'],['Tenable',[TR],'training'],['Cloudflare',[TR],'training']]],
- [{en:'Development & Infrastructure',ar:'التطوير والبنية التحتية'},[['Python',[],'hands'],['Bash',[],'hands'],['Docker',[],'hands'],['Git',[],'hands'],['GitHub',[{en:'This portfolio',ar:'هذا البورتفوليو'}],'hands']]]
+ [{en:'Network & Vulnerability',ar:'الشبكات والثغرات'},[['Wireshark',[RH],'hands'],['TShark',[RH],'team'],['Nessus',[TR],'training'],['Tenable',[TR],'training'],['Cloudflare',[TR],'training']]],
+ [{en:'Development & Infrastructure',ar:'التطوير والبنية التحتية'},[['Python',[RH],'hands'],['Bash',[],'hands'],['Docker',[],'hands'],['Git',[],'hands'],['GitHub',[{en:'This portfolio',ar:'هذا البورتفوليو'}],'hands']]]
 ];
 const KIND={hands:{en:'Hands-on use',ar:'استخدام عملي'},training:{en:'Used during cooperative training',ar:'ضمن التدريب التعاوني'},team:{en:'Team project',ar:'مشروع جماعي'}};
 let toolSel=null;
@@ -413,10 +436,10 @@ function renderArs(){const a=$('#ars');a.innerHTML='';ars.forEach(([cat,tools])=
 function showTool(tn,uses,kind,cat){$('#toolOut').innerHTML='<b class="ltr" style="font-family:var(--display);font-size:1.1rem">'+esc(tn)+'</b> <span class="mono muted">· '+esc(L(cat))+' · '+esc(L(KIND[kind]))+'</span>'+(uses.length?'<p style="margin-top:6px">'+t('usedIn','Appears in:')+' '+uses.map(u=>u.href?'<a href="'+u.href+'">'+esc(L(u))+'</a>':esc(L(u))).join(' · ')+'</p>':'')}
 
 /* reports */
-const reps=[['Remcos RAT Analysis','mw','cases/remcos-rat/report/Remcos-RAT-Analysis-Report.pdf','cases/remcos-rat/index.html'],['Lab 0 – Malware Analysis','mw'],['Rhadamanthys Investigation','mw'],['Static Analysis · 4 Samples','mw'],['Dynamic Analysis · 4 Samples','mw'],['Healthcare SOC Lab','det'],['DF-01 · DJI Phantom','df','cases/dji-phantom/report/DF-01-DJI-Phantom-Report.pdf','cases/dji-phantom/index.html'],['DF-02 · Canada Flight Investigation','df','cases/canada-flight/report/DF-02-Canada-Flight-Report.pdf','cases/canada-flight/index.html'],['Mobile Forensics','df'],['Memory Forensics','df'],['APT28 vs APT29','ti'],['Integrated TI Platform','ti']];
+const reps=[['Remcos RAT Analysis','mw','cases/remcos-rat/report/Remcos-RAT-Analysis-Report.pdf','cases/remcos-rat/index.html'],['Lab 0 – Malware Analysis','mw'],['DF-17 · Rhadamanthys Stealer Investigation','mw',null,'cases/rhadamanthys/index.html'],['Static Analysis · 4 Samples','mw'],['Dynamic Analysis · 4 Samples','mw'],['Healthcare SOC Lab','det'],['DF-01 · DJI Phantom','df','cases/dji-phantom/report/DF-01-DJI-Phantom-Report.pdf','cases/dji-phantom/index.html'],['DF-02 · Canada Flight Investigation','df','cases/canada-flight/report/DF-02-Canada-Flight-Report.pdf','cases/canada-flight/index.html'],['Mobile Forensics','df'],['Memory Forensics','df'],['APT28 vs APT29','ti'],['Integrated TI Platform','ti']];
 const repCat={all:{en:'All',ar:'الكل'},mw:{en:'Malware Analysis',ar:'تحليل البرمجيات الخبيثة'},df:{en:'Digital Forensics',ar:'التحقيق الجنائي الرقمي'},det:{en:'Detection Engineering',ar:'هندسة الكشف'},ti:{en:'Threat Intelligence',ar:'استخبارات التهديدات'}};
 function renderReps(){filterBar('#repFilters',['all','mw','df','det','ti'],c=>c==='all'?reps.length:reps.filter(r=>r[1]===c).length,f=>{const g=$('#repGrid');g.innerHTML='';
-  reps.filter(r=>f==='all'||r[1]===f).sort((x,y)=>(y[2]?1:0)-(x[2]?1:0)).forEach(r=>g.appendChild(el('div',{class:'card'},'<div class="cat">'+esc(L(repCat[r[1]]))+' · PDF</div><h3 class="ltr" style="text-align:inherit">'+esc(r[0])+'</h3>'+(r[2]?'<div class="row" style="margin-top:6px"><a class="btn sm primary" href="'+r[2]+'" target="_blank" rel="noopener">'+t('preview','Preview')+'</a><a class="btn sm" href="'+r[2]+'" download>'+t('download','Download')+'</a></div><div class="foot"><span>'+t('repAr','Report in Arabic')+'</span><a href="'+r[3]+'">'+t('casePage','Case page →')+'</a></div>':'<div class="row" style="margin-top:6px"><button class="btn sm" disabled>'+t('preview','Preview')+'</button><button class="btn sm" disabled>'+t('download','Download')+'</button></div><div class="foot"><span>'+t('publishing','Published after review')+'</span></div>'))))},c=>L(repCat[c]))}
+  reps.filter(r=>f==='all'||r[1]===f).sort((x,y)=>(y[2]?1:0)-(x[2]?1:0)).forEach(r=>g.appendChild(el('div',{class:'card'},'<div class="cat">'+esc(L(repCat[r[1]]))+' · PDF</div><h3 class="ltr" style="text-align:inherit">'+esc(r[0])+'</h3>'+(r[2]?'<div class="row" style="margin-top:6px"><a class="btn sm primary" href="'+r[2]+'" target="_blank" rel="noopener">'+t('preview','Preview')+'</a><a class="btn sm" href="'+r[2]+'" download>'+t('download','Download')+'</a></div><div class="foot"><span>'+t('repAr','Report in Arabic')+'</span><a href="'+r[3]+'">'+t('casePage','Case page →')+'</a></div>':'<div class="row" style="margin-top:6px"><button class="btn sm" disabled>'+t('preview','Preview')+'</button><button class="btn sm" disabled>'+t('download','Download')+'</button></div><div class="foot"><span>'+t('publishing','Published after review')+'</span>'+(r[3]?'<a href="'+r[3]+'">'+t('casePage','Case page →')+'</a>':'')+'</div>'))))},c=>L(repCat[c]))}
 
 function renderAll(){renderSoon();renderCaseSection();renderMw();renderSoc();renderUc();renderKc();renderCti();renderExp();renderCerts();renderArs();renderReps()}
 document.addEventListener('langchange',renderAll);

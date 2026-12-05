@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Possible Rhadamanthys Stealer Investigation | Fatmah Alhusieen</title>
+<meta name="description" content="Team DFIR case: a fake Adobe Premiere Pro 2025 installer, an obfuscated AutoIt chain, static reverse engineering of injection logic, three TLS sessions in a PCAP, and threat-intelligence correlation with Rhadamanthys. Evidence and limits kept apart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/case.css">
+<script src="../../assets/js/i18n.js"></script>
+<style>
+/* Page idea: an evidence board for one infection chain. Every claim carries its strength:
+   direct evidence (solid), supported inference (outlined), threat-intelligence association (dashed), not established (dotted). */
+:root{--net:#7cc7d9;--ti:#eab06e;--no:#f07a7a}
+.statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:22px;max-width:900px}
+@media (max-width:640px){.statrow{grid-template-columns:repeat(2,1fr)}}
+.statrow div{background:var(--surface);padding:14px 16px}
+.statrow strong{display:block;font-family:var(--display);font-size:1.5rem;font-weight:800;line-height:1.1;direction:ltr;text-align:start}
+.statrow span{font-size:.8rem;color:var(--muted)}
+.srcchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.srcchips span{font-family:var(--mono);font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--soft);background:var(--surface)}
+.kvg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kvg div{background:var(--surface);padding:11px 14px;min-width:0}
+.kvg dt{font-family:var(--mono);font-size:.66rem;color:var(--muted);text-transform:uppercase}
+.kvg dd{margin:3px 0 0;font-size:.9rem;font-weight:500;overflow-wrap:anywhere}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--mono);font-size:.78rem;margin-top:12px;}
+.chain span{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 9px}
+.chain i{color:var(--tag);font-style:normal}
+
+/* strength legend */
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--soft);margin:6px 0 16px}
+.lg span{display:inline-flex;align-items:center;gap:7px}
+.lg b{display:inline-block;width:26px;height:0;border-top:3px solid var(--tag)}
+.lg b.inf{border-top:3px double var(--tag)}
+.lg b.ti{border-top:3px dashed var(--ti)}
+.lg b.no{border-top:3px dotted var(--no)}
+.pill{justify-self:start;font-family:var(--mono);font-size:.66rem;border-radius:999px;padding:2px 9px;border:1px solid currentColor;white-space:nowrap;display:inline-block}
+.p-conf{color:var(--ok)}.p-inf{color:var(--tag)}.p-ti{color:var(--ti)}.p-no{color:var(--no)}.p-ext{color:var(--plan)}
+
+/* journey */
+.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.steps button{flex:0 0 auto;min-width:118px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;text-align:start;display:grid;gap:2px}
+.steps button span{font-family:var(--mono);font-size:.66rem;color:var(--tag)}
+.steps button b{font-size:.84rem;font-weight:600;line-height:1.2}
+.steps button[aria-pressed="true"]{border-color:var(--tag);background:#3a2620}
+.steps button.done span{color:var(--muted)}
+.stage{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:20px;display:grid;gap:14px;margin-top:10px;scroll-margin-top:80px}
+.stage .q{font-family:var(--display);font-size:1.2rem}
+html[lang="ar"] .stage .q{font-family:var(--arabic)}
+.s4{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.s4{grid-template-columns:1fr}}
+.s4 div{background:var(--well);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.s4 h4{font-family:var(--mono);font-size:.68rem;font-weight:500;text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+.s4 p,.s4 li{font-size:.88rem;color:var(--soft)}
+.s4 ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
+.s4 .o h4{color:var(--soft)}.s4 .i h4{color:var(--tag)}.s4 .c h4{color:var(--ok)}.s4 .n h4{color:var(--no)}
+.evrow{display:flex;flex-wrap:wrap;gap:6px}
+.evrow code{font-size:.74rem}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.thumbs .ev-img{height:130px;display:flex;align-items:center;justify-content:center;background:#140d0b}
+.thumbs .ev-img img{width:100%;height:100%;object-fit:contain}
+.allbtn{margin-top:10px}
+
+/* padding visual */
+.padbox{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px;display:grid;gap:14px}
+.pbar{position:relative;height:46px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(135deg,#2a1d18 0 8px,#241815 8px 16px);border:1px solid var(--line)}
+.pbar .real{position:absolute;inset-inline-start:0;top:0;bottom:0;background:var(--tag);transition:width .9s ease}
+.pbar .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-family:var(--mono);font-size:.74rem;color:var(--ink);pointer-events:none}
+.plegend{display:flex;flex-wrap:wrap;gap:16px;font-size:.82rem;color:var(--soft)}
+.plegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-2px}
+.hashcards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.hashcards{grid-template-columns:1fr}}
+.hcard{border:1px solid var(--line);border-radius:12px;background:var(--well);padding:14px;display:grid;gap:6px;min-width:0}
+.hcard h4{font-size:.95rem;margin:0}
+.hcard .h{font-family:var(--mono);font-size:.7rem;color:var(--soft);word-break:break-all;direction:ltr;text-align:start}
+.hcard .vt{font-family:var(--display);font-size:1.6rem;font-weight:800}
+.hcard small{color:var(--muted);font-size:.78rem}
+
+/* file graph */
+.fgraph{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.fgsvg{padding:10px;overflow-x:auto}
+.fgsvg svg{display:block;width:100%;min-width:760px;height:auto;direction:ltr}
+.fn rect{fill:#20150f;stroke:#4a352d;stroke-width:1.5}
+.fn{cursor:pointer}
+.fn:hover rect,.fn.sel rect{stroke:var(--tag)}
+.fn.rec rect{stroke-dasharray:5 4}
+.fn text{fill:#f7ebe6;font:600 12.5px var(--mono)}
+.fn .t{fill:#b89c93;font:400 10px var(--mono)}
+.fe{fill:none;stroke:#6b5249;stroke-width:1.6}
+.fe.no{stroke:var(--no);stroke-dasharray:3 4}
+.fel{fill:#b89c93;font:400 10px var(--mono)}
+.fdet{border-top:1px solid var(--line);padding:16px 18px;display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+@media (max-width:760px){.fdet{grid-template-columns:1fr}}
+
+/* RE */
+.repath{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:860px){.repath{grid-template-columns:1fr 1fr}}
+.repath div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.repath b{display:block;font-family:var(--mono);font-size:.8rem;color:var(--tag);overflow-wrap:anywhere}
+.repath p{font-size:.82rem;color:var(--soft);margin-top:4px}
+.hughes{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:12px;background:var(--well);border:1px solid var(--line);border-radius:12px;padding:14px;direction:ltr}
+@media (max-width:640px){.hughes{grid-template-columns:1fr}}
+.hughes code{font-size:.74rem;display:block;white-space:normal}
+.hughes .arr{color:var(--tag);font-family:var(--mono);text-align:center}
+.api{display:grid;grid-template-columns:290px 1fr;gap:16px}
+@media (max-width:860px){.api{grid-template-columns:1fr}}
+.apilist{display:grid;gap:4px;align-content:start;direction:ltr}
+.apilist button{background:none;border:1px solid transparent;border-radius:8px;padding:7px 10px;text-align:left;font-family:var(--mono);font-size:.78rem;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+.apilist button i{white-space:nowrap;font-style:normal;color:var(--muted);font-size:.66rem}
+.apilist button[aria-pressed="true"]{border-color:var(--tag);background:var(--well);color:var(--ink)}
+@media (max-width:860px){.apilist{display:flex;flex-wrap:wrap}.apilist button{flex:0 0 auto}}
+.apid{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px;display:grid;gap:10px;align-content:start;min-width:0}
+.apid h3{font-family:var(--mono);font-size:1.05rem;direction:ltr;text-align:start}
+.apid dl{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;margin:0}
+@media (max-width:560px){.apid dl{grid-template-columns:1fr}}
+.apid dt{font-family:var(--mono);font-size:.68rem;color:var(--muted);text-transform:uppercase;padding-top:2px}
+.apid dd{margin:0;font-size:.9rem;color:var(--soft);overflow-wrap:anywhere}
+.injsvg{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px;overflow-x:auto;margin-top:16px}
+.injsvg svg{display:block;width:100%;min-width:720px;height:auto;direction:ltr}
+.inj-s{cursor:pointer}
+.inj-s circle{fill:#2f201b;stroke:var(--tag);stroke-width:1.5}
+.inj-s.on circle{fill:var(--tag)}
+.inj-s.on text.n{fill:#2a1a16}
+.injnote{padding:10px 6px 2px;font-size:.88rem;color:var(--soft);min-height:2.6em}
+.techs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
+@media (max-width:980px){.techs{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.techs{grid-template-columns:1fr}}
+.techs div{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;display:grid;gap:6px;align-content:start}
+.techs h4{margin:0;font-size:.95rem}
+.techs p{font-size:.83rem;color:var(--soft)}
+
+/* network */
+.netstats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+@media (max-width:860px){.netstats{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:480px){.netstats{grid-template-columns:1fr 1fr}}
+.netstats div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.netstats b{display:block;font-family:var(--display);font-size:1.2rem;direction:ltr;text-align:start;overflow-wrap:anywhere}
+.netstats span{font-size:.76rem;color:var(--muted)}
+.tl{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;margin-top:14px}
+.tlbar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.tlbar b{color:var(--ti);font-weight:500}
+.tlsvg{padding:10px;overflow-x:auto}
+.tlsvg svg{display:block;width:100%;min-width:720px;height:auto;direction:ltr}
+.tlm{cursor:pointer}
+.tlm circle{stroke:#1b1210;stroke-width:2}
+.tlm.on circle{stroke:#f7ebe6;stroke-width:2.5}
+.tldet{border-top:1px solid var(--line);padding:14px 18px;display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+@media (max-width:760px){.tldet{grid-template-columns:1fr}}
+
+/* tcp */
+.tcpctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tcpctl button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:.84rem;color:var(--muted)}
+.tcpctl button[aria-pressed="true"]{border-color:var(--tag);color:var(--ink)}
+.bars{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px;display:grid;gap:12px}
+.brow{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+@media (max-width:560px){.brow{grid-template-columns:1fr}}
+.brow .l{font-family:var(--mono);font-size:.74rem;color:var(--soft);direction:ltr;text-align:start}
+.bstack{display:grid;gap:3px}
+.bline{display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:center}
+.bline .tr{height:12px;border-radius:4px;background:#2a1d18;overflow:hidden}
+.bline .tr i{display:block;height:100%;border-radius:4px;transition:width .6s}
+.bline span{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-align:end;direction:ltr}
+.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+@media (max-width:760px){.totals{grid-template-columns:1fr 1fr}}
+.totals div{border:1px solid var(--line);border-radius:12px;background:var(--well);padding:12px}
+.totals b{display:block;font-family:var(--display);font-size:1.35rem;direction:ltr;text-align:start}
+.totals span{font-size:.8rem;color:var(--soft)}
+.seqfig{border:1px solid var(--line);border-radius:12px;background:var(--well);padding:12px;margin-top:14px;overflow-x:auto}
+.seqfig svg{display:block;width:100%;min-width:620px;height:auto;direction:ltr}
+
+/* cert */
+.cert{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+@media (max-width:860px){.cert{grid-template-columns:1fr}}
+.certcard{border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,#2a1c17,#20150f);padding:18px;display:grid;gap:10px}
+.certcard dl{display:grid;grid-template-columns:130px 1fr;gap:7px 12px;margin:0}
+.certcard dt{font-family:var(--mono);font-size:.68rem;color:var(--muted);text-transform:uppercase;padding-top:2px}
+.certcard dd{margin:0;font-family:var(--mono);font-size:.8rem;color:var(--ink);word-break:break-all;direction:ltr;text-align:start}
+.certcard dd.hl{color:var(--tag)}
+.match{display:grid;gap:8px;align-content:start}
+.mrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px;font-size:.84rem}
+.mrow .tick{font-family:var(--mono);color:var(--ok)}
+.mrow.vt .tick{color:var(--ti)}
+
+/* TI graph */
+.tig{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.tisvg{padding:10px;overflow-x:auto}
+.tisvg svg{display:block;width:100%;min-width:760px;height:auto;direction:ltr}
+.tn{cursor:pointer}
+.tn rect{stroke-width:1.6}
+.tn text{font:600 12px var(--body);fill:#f7ebe6}
+.tn .s{font:400 10px var(--mono);fill:#b89c93}
+.tn:hover rect,.tn.sel rect{stroke:#f7ebe6}
+.te{fill:none;stroke-width:2}
+.te.d{stroke:var(--tag)}.te.t{stroke:var(--ti);stroke-dasharray:7 5}.te.x{stroke:var(--no);stroke-dasharray:2 5}
+.tel{font:400 10px var(--mono);fill:#d9c3bb}
+.tidet{border-top:1px solid var(--line);padding:16px 18px;display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+@media (max-width:760px){.tidet{grid-template-columns:1fr}}
+
+/* IOC */
+.iocctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.iocctl input{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px;color:var(--ink);font:inherit;font-size:.86rem;min-width:220px;flex:1}
+.iocctl button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.82rem;color:var(--muted)}
+.iocctl button[aria-pressed="true"]{border-color:var(--tag);color:var(--ink)}
+.ioc td{vertical-align:middle}
+.ioc code{font-size:.76rem}
+.copy{font-family:var(--mono);font-size:.68rem;background:var(--well);border:1px solid var(--line);border-radius:5px;padding:3px 8px;color:var(--tag)}
+
+/* findings */
+.find{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:980px){.find{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.find{grid-template-columns:1fr}}
+.find div{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;border-top-width:3px}
+.find h3{font-size:1rem;margin-bottom:8px}
+.find ul{margin:0;padding-inline-start:18px;display:grid;gap:6px}
+.find li{font-size:.85rem;color:var(--soft)}
+.f1{border-top-color:var(--ok)!important}.f2{border-top-color:var(--tag)!important}.f3{border-top-color:var(--ti)!important}.f4{border-top-color:var(--no)!important}
+.skillgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.skillgrid{grid-template-columns:1fr}}
+.tagsx{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tagsx span{font-family:var(--mono);font-size:.74rem;border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:var(--well)}
+.tagsx span i{font-style:normal;color:var(--muted);margin-inline-start:6px;font-size:.68rem}
+#injsvg text,#tlsvg text,#seqsvg text{font-family:var(--mono)}
+/* signature analyses */
+.hls{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px}
+@media (max-width:980px){.hls{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.hls{grid-template-columns:1fr}}
+.hl{position:relative;display:grid;gap:6px;align-content:start;padding:18px 16px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(155deg,#2e1f1a 0%,#1d1411 70%);color:inherit;text-decoration:none;overflow:hidden;transition:border-color .2s,transform .2s}
+.hl:hover{border-color:var(--tag);transform:translateY(-2px)}
+.hl::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c,var(--tag))}
+.hl .n{font-family:var(--display);font-size:1.9rem;font-weight:800;line-height:1;color:var(--c,var(--tag));direction:ltr;text-align:start}
+.hl b{font-size:1rem}
+.hl p{font-size:.84rem;color:var(--soft)}
+.hl .go{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:4px}
+.sechead{display:flex;align-items:center;gap:10px}
+.sechead .tagx{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 9px;background:#3a2620;color:var(--tag);border:1px solid #5a3a33}
+main :where(p,li,td,dd){overflow-wrap:anywhere}
+.cs .wrap>*,.two>*,.s4>*,.cert>*,.fdet>*,.tidet>*,.tldet>*{min-width:0}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand ltr" href="../../index.html">fatmah<b>@</b>dfir:~$</a>
+    <div class="navr">
+      <div class="navlinks"><a href="../../index.html#cases" data-i18n="nav.cases">Case files</a><a href="../../index.html#malware" data-i18n="nav.mw">Malware lab</a></div>
+      <button class="langbtn" type="button" lang="ar">العربية</button>
+    </div>
+  </div>
+</nav>
+
+<header class="case-hero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../../index.html#cases" data-i18n="crumb">Portfolio / Case files</a> / <span id="caseId"></span> · <span data-i18n="crumb2">Network Forensics · Malware Analysis</span></div>
+    <h1 data-i18n="h1">Possible Rhadamanthys Stealer: from a fake installer to three TLS sessions</h1>
+    <p class="hook" data-i18n="hook">A fake Adobe Premiere Pro 2025 download, an installer padded to 950 MB, an obfuscated batch script that rebuilds an AutoIt interpreter and bytecode, injection logic recovered by static reverse engineering, and a PCAP with three encrypted sessions to one server. The case shows how the team linked these pieces, and where the evidence stops.</p>
+    <div class="banner" role="note" style="margin-top:18px;max-width:900px"><b>ⓘ</b><span data-i18n="banner"><b>Team investigation</b> by three analysts at the Tuwaiq Academy bootcamp. “Russia case” is only the bootcamp’s title for it: not an official Russian incident and not a statement about the attacker. Indicators are defanged and no sample is offered.</span></div>
+    <div class="statrow">
+      <div><strong>950,651,898</strong><span data-i18n="st.1">bytes: installer as delivered</span></div>
+      <div><strong>32,101,434</strong><span data-i18n="st.2">bytes after removing padding</span></div>
+      <div><strong>2,537</strong><span data-i18n="st.3">packets · 3 TLS sessions</span></div>
+      <div><strong>≈2,575</strong><span data-i18n="st.4">decoded string calls (HUGHES)</span></div>
+    </div>
+    <div class="srcchips"><span>PCAP</span><span data-i18n="src.2">case files</span><span data-i18n="src.3">reconstructed files</span><span data-i18n="src.4">static analysis</span><span data-i18n="src.5">VirusTotal threat intelligence</span></div>
+  </div>
+</header>
+
+<nav class="localnav" aria-label="Sections"><div class="wrap">
+  <a href="#brief" data-i18n="ln.1">Overview</a><a href="#journey" data-i18n="ln.2">Investigation</a><a href="#files" data-i18n="ln.3">Files</a><a href="#re" data-i18n="ln.4">Reverse engineering</a><a href="#network" data-i18n="ln.5">Network</a><a href="#tcp" data-i18n="ln.6">TCP analysis</a><a href="#cert" data-i18n="ln.7">Certificate</a><a href="#ti" data-i18n="ln.8">Threat intel</a><a href="#mitre" data-i18n="ln.9">MITRE</a><a href="#iocs" data-i18n="ln.10">IOCs</a><a href="#findings" data-i18n="ln.11">Findings</a><a href="#evidence" data-i18n="ln.12">Evidence</a>
+</div></nav>
+
+<main>
+
+<section class="cs" id="brief">
+  <div class="wrap" style="display:grid;gap:22px">
+    <div class="brief">
+      <div class="prose">
+        <span class="k" data-i18n="b.k">Case summary</span>
+        <h2 data-i18n="b.h">What happened, in short</h2>
+        <p data-i18n="b.p1">A user looked for a free “full” copy of Adobe Premiere Pro 2025 and received a password-protected 7-Zip archive from unofficial sites. Inside was a 950 MB installer, mostly null-byte padding. Following the files it drops, the team found an obfuscated batch script that checks for security products, unpacks a disguised CAB container, and reassembles two parts: an AutoIt interpreter (Armed.scr) and an AutoIt bytecode payload.</p>
+        <p data-i18n="b.p2">Static analysis of the decompiled AutoIt code showed process-injection logic built on Windows APIs. Separately, the PCAP shows three TLS 1.2 sessions from the infected machine to one external server on port 443, all presenting the same self-signed certificate. VirusTotal links that certificate and IP to a file labelled Rhadamanthys.</p>
+        <p data-i18n="b.p3"><b>Assessment:</b> consistent with a Rhadamanthys Stealer infection, based on a combination of evidence and associations. It is not a definitive attribution, and the direct link between the AutoIt code and the three sessions was not established.</p>
+      </div>
+      <div><span class="k" data-i18n="ci.k">Case information</span><dl class="kvg" id="caseInfo"></dl></div>
+    </div>
+    <div>
+      <span class="k" data-i18n="ch.k">Infection chain as summarised in the report</span>
+      <div class="chain" id="chainLine"></div>
+    </div>
+    <div>
+      <span class="k" data-i18n="hl.k">What sets this case apart</span>
+      <div class="hls" id="hls"></div>
+    </div>
+  </div>
+</section>
+
+<section class="cs" id="journey">
+  <div class="wrap">
+    <span class="k" data-i18n="j.k">Investigation journey</span>
+    <h2 data-i18n="j.h">Ten stages, one chain of evidence</h2>
+    <p class="lead" data-i18n="j.p">Select a stage to see the evidence, the original screenshots, what the team observed, how it was read, what it supports, and what it cannot prove.</p>
+    <div class="steps" id="steps" role="group" aria-label="Stages"></div>
+    <div id="stage"></div>
+    <button class="btn sm allbtn" type="button" id="allStages" data-i18n="j.all">Show all ten stages</button>
+  </div>
+</section>
+
+<section class="cs" id="files">
+  <div class="wrap" style="display:grid;gap:22px">
+    <div>
+      <span class="k" data-i18n="f.k">File analysis &amp; evidence reconstruction</span>
+      <h2 data-i18n="f.h">950 MB on the outside, 32 MB of actual content</h2>
+      <p class="lead" data-i18n="f.p">A large installer does not mean a large program. The team removed the null-byte padding and analysed the smaller file instead of trusting the visible size. Switch between the two views.</p>
+    </div>
+    <div class="padbox">
+      <div class="tcpctl" id="padCtl" style="margin:0"></div>
+      <div class="pbar"><div class="real" id="padReal"></div><div class="lbl"><span id="padL"></span><span id="padR"></span></div></div>
+      <div class="plegend"><span><i style="background:var(--tag)"></i><span data-i18n="f.real">content kept after removing padding</span></span><span><i style="background:repeating-linear-gradient(135deg,#3a2923 0 3px,#241815 3px 6px)"></i><span data-i18n="f.pad">null-byte padding</span></span></div>
+      <p class="sdesc" id="padTxt" style="color:var(--soft)"></p>
+    </div>
+    <div class="hashcards" id="hashCards"></div>
+    <p class="caveat" style="font-size:.88rem;color:var(--soft);border-inline-start:3px solid var(--ti);padding:6px 12px;background:var(--well);border-radius:6px" data-i18n="f.labels">Antivirus names did not agree: the processed file was labelled trojan.nsis/badcab, with other names linked to different families such as LummaStealer and DarkGate. The team therefore did not rely on the antivirus label to name the family, and followed the files and the code instead.</p>
+    <div>
+      <h3 style="font-size:1.15rem;margin-bottom:6px" data-i18n="fg.h">How the files relate</h3>
+      <p class="sdesc" style="color:var(--soft);margin-bottom:12px" data-i18n="fg.p">The extension says one thing; the real type says another. Select a file. A dashed outline marks a file the team rebuilt during the investigation.</p>
+      <div class="fgraph"><div class="fgsvg"><svg id="fgsvg" viewBox="0 0 1000 420" role="img" aria-label="File relationships"></svg></div><div class="fdet" id="fdet"></div></div>
+    </div>
+    <div class="tbl"><table><thead><tr><th data-i18n="ft.c1">File</th><th data-i18n="ft.c2">Extension suggests</th><th data-i18n="ft.c3">Actual type</th><th data-i18n="ft.c4">Role</th></tr></thead><tbody id="ftRows"></tbody></table></div>
+  </div>
+</section>
+
+<section class="cs" id="re">
+  <div class="wrap">
+    <div class="sechead"><span class="k" data-i18n="re.k">Reverse engineering · static only</span><span class="tagx" data-i18n="sig">signature analysis</span></div>
+    <h2 data-i18n="re.h">From AutoIt bytecode to injection logic</h2>
+    <p class="lead" data-i18n="re.p">Everything in this section comes from static analysis of the reconstructed bytecode and its decompiled script. No independent dynamic run was performed, so the code shows what the payload is built to attempt, not what succeeded on the victim’s machine.</p>
+    <div class="repath" id="rePath"></div>
+    <div class="hughes">
+      <div><span class="k" style="font-size:.64rem" data-i18n="re.enc">encoded string and key (report, p. 11)</span><code>"88]107]116]118]119]99]110]67]110]110]113]101]71]122]80]119]111]99" · key = 3 - 1</code></div>
+      <div class="arr">chr(n − 2)</div>
+      <div><span class="k" style="font-size:.64rem" data-i18n="re.dec">decoded with Python</span><code>VirtualAllocExNuma</code></div>
+    </div>
+    <p class="sdesc" style="color:var(--soft);margin-top:10px" data-i18n="re.hp">HUGHES takes numbers separated by “]” and a numeric key, and turns each number back into a character. Instead of a readable Windows API name, the code carries encoded numbers like the ones above. The team decoded these strings with Python; the results file holds about 2,575 decoded HUGHES calls (the report’s own wording: “around 2,575 calls”).</p>
+
+    <h3 style="font-size:1.15rem;margin:26px 0 6px" data-i18n="api.h">API behaviour explorer</h3>
+    <p class="sdesc" style="color:var(--soft);margin-bottom:12px" data-i18n="api.p">Thirteen Windows APIs recovered from the decoded strings, in the order the code uses them. (The script’s own function names are random, sometimes offensive, words and are not reproduced.)</p>
+    <div class="api"><div class="apilist" id="apiList"></div><div class="apid" id="apiDet" aria-live="polite"></div></div>
+
+    <h3 style="font-size:1.15rem;margin:26px 0 6px" data-i18n="inj.h">What the code is built to do (illustration, not executable)</h3>
+    <div class="injsvg"><svg id="injsvg" viewBox="0 0 1000 300" role="img" aria-label="Suspected injection sequence"></svg><p class="injnote" id="injNote"></p></div>
+
+    <h3 style="font-size:1.15rem;margin:26px 0 6px" data-i18n="tq.h">Which technique is it?</h3>
+    <div class="techs" id="techs"></div>
+  </div>
+</section>
+
+<section class="cs" id="network">
+  <div class="wrap">
+    <span class="k" data-i18n="n.k">Network forensics</span>
+    <h2 data-i18n="n.h">Three encrypted sessions to one server</h2>
+    <div class="netstats" id="netStats"></div>
+    <div class="tl">
+      <div class="tlbar"><b data-i18n="n.recon">REPORT-BASED RECONSTRUCTION</b><span data-i18n="n.tz">pink: report times (EDT) · blue: Wireshark screenshots</span></div>
+      <div class="tlsvg"><svg id="tlsvg" viewBox="0 0 1000 220" role="img" aria-label="Network timeline"></svg></div>
+      <div class="tldet" id="tlDet"></div>
+    </div>
+  </div>
+</section>
+
+<section class="cs" id="tcp">
+  <div class="wrap">
+    <div class="sechead"><span class="k" data-i18n="t.k">Advanced TCP analysis</span><span class="tagx" data-i18n="sig">signature analysis</span></div>
+    <h2 data-i18n="t.h">Counting the bytes correctly</h2>
+    <p class="lead" data-i18n="t.p">Adding up packet sizes counts retransmitted data twice. For each direction separately, the team took every observed range [tcp.seq, tcp.seq + tcp.len), merged overlapping ranges, and counted the union. Ranges were extracted with TShark and analysed with Python. The values are TCP payload, including TLS, not the decrypted application content.</p>
+    <div class="tcpctl" id="tcpCtl"></div>
+    <div class="bars" id="tcpBars"></div>
+    <div class="totals" id="tcpTot"></div>
+    <div class="seqfig"><svg id="seqsvg" viewBox="0 0 900 150" role="img" aria-label="Sequence range de-duplication"></svg></div>
+    <div class="two" style="margin-top:16px">
+      <div class="panel"><h3 data-i18n="t.n1h">What the ACKs show</h3><ul class="ticks" id="ackNotes"></ul></div>
+      <div class="panel"><h3 data-i18n="t.n2h">What the numbers do not show</h3><ul class="ticks notp" id="tcpNo"></ul></div>
+    </div>
+    <div class="tbl" style="margin-top:16px"><table><thead><tr><th>Stream</th><th data-i18n="t.c2">Direction</th><th data-i18n="t.c3">Captured bytes</th><th data-i18n="t.c4">Unique bytes</th><th data-i18n="t.c5">Repeated bytes</th><th data-i18n="t.c6">Contiguous ranges</th></tr></thead><tbody id="tcpRows"></tbody></table></div>
+    <p class="cap" data-i18n="t.src">Source: the report’s TCP table (p. 26).</p>
+  </div>
+</section>
+
+<section class="cs" id="cert">
+  <div class="wrap">
+    <div class="sechead"><span class="k" data-i18n="c.k">TLS certificate investigation</span><span class="tagx" data-i18n="sig">signature analysis</span></div>
+    <h2 data-i18n="c.h">One certificate, three sessions, one historical record</h2>
+    <div class="cert">
+      <div class="certcard"><span class="k" data-i18n="c.ins">Certificate inspector</span><dl id="certDl"></dl></div>
+      <div class="match"><span class="k" data-i18n="c.m">Fingerprint match</span><div id="certMatch"></div></div>
+    </div>
+    <div class="two" style="margin-top:16px">
+      <div class="panel"><h3 data-i18n="c.w">Why it matters</h3><p style="color:var(--soft);font-size:.9rem" data-i18n="c.wp">The same certificate in all three sessions ties them to one server. Its SHA-1 matches the Historical SSL record for 104.164.55[.]44 in VirusTotal, first seen on 2025-09-24, a week before the capture. That is a strong link between the capture and the historical record.</p></div>
+      <div class="panel"><h3 data-i18n="c.l">What it does not prove</h3><p style="color:var(--soft);font-size:.9rem" data-i18n="c.lp">A matching certificate does not prove the server is malicious, who operates it, or which malware family is involved. The certificate is self-signed and its fields are set by whoever created it. Geographic values in it (Spain, Virginia, San Francisco) are inconsistent and are not used to locate the server or the attacker.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="cs" id="ti">
+  <div class="wrap">
+    <div class="sechead"><span class="k" data-i18n="ti.k">Threat intelligence &amp; correlation</span><span class="tagx" data-i18n="sig">signature analysis</span></div>
+    <h2 data-i18n="ti.h">Evidence versus association</h2>
+    <div class="lg"><span><b></b><span data-i18n="lg.d">direct evidence from case files or PCAP</span></span><span><b class="ti"></b><span data-i18n="lg.t">threat-intelligence association</span></span><span><b class="no"></b><span data-i18n="lg.x">link not established</span></span></div>
+    <div class="tig"><div class="tisvg"><svg id="tisvg" viewBox="0 0 1000 440" role="img" aria-label="Evidence relationship graph"></svg></div><div class="tidet" id="tiDet"></div></div>
+    <div class="tbl" style="margin-top:16px"><table><thead><tr><th data-i18n="vt.c1">Indicator</th><th>VirusTotal</th><th data-i18n="vt.c3">Reading</th></tr></thead><tbody id="vtRows"></tbody></table></div>
+    <p class="cap" data-i18n="vt.note">Results at the time of the team’s review. Reputation results change over time.</p>
+  </div>
+</section>
+
+<section class="cs" id="mitre">
+  <div class="wrap">
+    <span class="k">MITRE ATT&amp;CK</span>
+    <h2 data-i18n="mi.h">Behaviours mapped to techniques</h2>
+    <p class="caveat" style="font-size:.88rem;color:var(--soft);border-inline-start:3px solid var(--plan);padding:6px 12px;background:var(--well);border-radius:6px;margin-bottom:14px" data-i18n="mi.note">The report does not include an ATT&amp;CK table. This mapping is additional analysis for this page, built only on behaviours the report documents; IDs were checked against attack.mitre.org.</p>
+    <div class="tbl"><table><thead><tr><th>ID</th><th data-i18n="mi.c2">Technique</th><th data-i18n="mi.c3">Evidence</th><th data-i18n="mi.c4">Source</th><th data-i18n="mi.c5">Confidence</th><th data-i18n="mi.c6">Observed / inferred</th></tr></thead><tbody id="miRows"></tbody></table></div>
+  </div>
+</section>
+
+<section class="cs" id="iocs">
+  <div class="wrap">
+    <span class="k" data-i18n="io.k">Indicators of compromise</span>
+    <h2 data-i18n="io.h">IOCs</h2>
+    <div class="iocctl"><input id="iocQ" type="search" aria-label="Search IOCs"><div id="iocF" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>
+    <div class="tbl"><table class="ioc"><thead><tr><th data-i18n="io.c1">Category</th><th data-i18n="io.c2">Value</th><th data-i18n="io.c3">Context</th><th></th></tr></thead><tbody id="iocRows"></tbody></table></div>
+    <p class="cap" data-i18n="io.note">Domains and IPs are defanged and not clickable. Historical associations come from VirusTotal and are not proven to be part of this infection.</p>
+  </div>
+</section>
+
+<section class="cs" id="findings">
+  <div class="wrap" style="display:grid;gap:22px">
+    <div><span class="k" data-i18n="fi.k">Findings &amp; limitations</span><h2 data-i18n="fi.h">What the evidence supports, and where it stops</h2></div>
+    <div class="find" id="findGrid"></div>
+    <div><span class="k" data-i18n="rc.k">Defensive recommendations from the report</span><ol class="ticks" id="recs" style="margin-top:10px"></ol></div>
+    <div><span class="k" data-i18n="sk.k">Skills &amp; tools</span>
+      <p class="sdesc" style="color:var(--soft);margin:6px 0 12px" data-i18n="sk.p">This was a team investigation; the tools below are the ones documented in the report and its screenshots, and the skills are the ones the case demonstrates.</p>
+      <div class="skillgrid"><div class="panel"><h3 data-i18n="sk.s">Skills demonstrated</h3><div class="tagsx" id="skillTags"></div></div><div class="panel"><h3 data-i18n="sk.t">Tools documented in the investigation</h3><div class="tagsx" id="toolTags"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="cs" id="evidence">
+  <div class="wrap">
+    <span class="k" data-i18n="g.k">Evidence gallery</span>
+    <h2 data-i18n="g.h">Original screenshots from the report</h2>
+    <p class="lead" data-i18n="g.p">30 figures from the report, each with its page number. Pink boxes mark the detail that matters. The analyst’s username and the internal host address are blurred; packet numbers and external indicators stay readable as evidence, and are given defanged in the text. Click to zoom; arrow keys move between figures.</p>
+    <div class="gallery" id="gallery"></div>
+    <div class="report" style="margin-top:26px"><p data-i18n="r.p">Full report (PDF in Arabic, 36 pages): a reviewed copy will be added after approval.</p><span class="btn sm" aria-disabled="true" style="opacity:.5" data-i18n="r.b">Report pending</span></div>
+  </div>
+</section>
+
+<section class="cs" style="border-bottom:0">
+  <div class="wrap nextcase"><a class="btn" href="../../index.html#cases" data-i18n="nx.1">← Case files</a><a class="btn" href="../../index.html#malware" data-i18n="nx.2">← Malware lab</a></div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Fatmah Alhusieen</span><em data-i18n="foot.q">Turning curiosity into investigation, and investigation into stronger security.</em></div></footer>
+
+<script src="rh-i18n.js"></script>
+<script src="rh-data.js"></script>
+<script src="../../assets/js/case.js"></script>
+<script src="rh.js"></script>
+</body>
+</html>
