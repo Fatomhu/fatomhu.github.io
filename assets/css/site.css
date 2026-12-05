@@ -260,3 +260,11 @@ a.card:hover{border-color:var(--tag);transform:translateY(-2px)}
 .feature{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:26px;margin-bottom:18px;text-decoration:none;color:inherit;transition:border-color .2s}
 .feature:hover{border-color:var(--tag)}
 @media (max-width:860px){.feature{grid-template-columns:1fr}}
+
+/* featured projects side by side */
+.featpair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.featpair .feature{grid-template-columns:1fr;margin-bottom:0;align-content:space-between}
+@media (max-width:860px){.featpair{grid-template-columns:1fr}}
+.qt-feature{background:linear-gradient(160deg,#18212a,#141b21);border-color:#3a3226}
+.qt-feature:hover{border-color:#e7a74a}
+.qt-feature .tags span{border-color:#4a3b22}

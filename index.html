@@ -55,7 +55,7 @@
         <div><strong>3.95</strong><span data-i18n="stat.gpa">GPA / 4.00 · First-Class Honors</span></div>
         <div><strong class="ltr">40 h</strong><span data-i18n="stat.kaust">advanced cybersecurity training, KAUST Academy</span></div>
         <div><strong>20</strong><span data-i18n="stat.devices">smart-home devices in CyberTwin</span></div>
-        <div><strong class="ltr">12/25</strong><span data-i18n="stat.wazuh">Wazuh use cases validated</span></div>
+        <div><strong class="ltr">15</strong><span data-i18n="stat.wazuh">Wazuh Detection Use Cases</span></div>
       </div>
       <p class="hero-quote" data-i18n="hero.quote">Identifying an alert is the start. Understanding the story behind the evidence is the job.</p>
     </aside>
@@ -93,6 +93,7 @@
   <div class="wrap">
     <div class="sec-head"><div class="idx"><b>02</b> / <span data-i18n="idx.projects">projects</span></div><div><h2 data-i18n="proj.h">Projects &amp; defensive labs</h2><p data-i18n="proj.p">Each project gets its own page with an experience that fits what it does. Pages are added as I review each project's original material.</p></div></div>
 
+    <div class="featpair">
     <a class="feature" href="projects/cybertwin/index.html">
       <div>
         <div class="mono" style="color:var(--tag)" data-i18n="proj.ct.tag">GRADUATION PROJECT · IoT SECURITY · DIGITAL TWIN</div>
@@ -102,20 +103,30 @@
       </div>
       <div class="tags ltr"><span>Home Assistant</span><span>MQTT</span><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>Docker</span><span>20 devices</span></div>
     </a>
+    <a class="feature qt-feature" href="projects/qutran/index.html">
+      <div>
+        <div class="mono" style="color:#e7a74a" data-i18n="proj.qt.tag">TEAM PROJECT · OT / ICS SECURITY · DIGITAL FORENSICS</div>
+        <h3 style="font-size:clamp(1.5rem,3vw,2rem);margin:8px 0 10px">QUTRAN <span lang="ar" style="font-family:var(--arabic);color:#f3c58a">قطران</span></h3>
+        <p style="color:var(--soft)" data-i18n="proj.qt.p">Hybrid cyber-physical security and digital forensics for an oil transfer station: a real sensor matched with a 3D digital twin, 15 detection rules, and a read-only investigator agent. Run faults and attacks in an interactive control room.</p>
+        <p class="btn primary sm" style="margin-top:16px;display:inline-flex;background:#e7a74a;border-color:#e7a74a;color:#1b130a" data-i18n="proj.qt.cta">Open the control room →</p>
+      </div>
+      <div class="tags ltr"><span>Webots</span><span>Arduino</span><span>MQTT</span><span>Node-RED</span><span>ThingsBoard</span><span>Hermes Agent</span><span>25 sensors</span></div>
+    </a>
+    </div>
 
     <div class="pcards" id="soonProjects"></div>
 
     <!-- Healthcare SOC demo (kept from current site) -->
     <article class="project on" id="p-soc" style="margin-top:22px">
-      <div class="strip ltr"><span>CASE <b>FA-05</b></span><span>SOC · Detection Engineering · Wazuh</span><span><b>2026</b></span><span class="status s-part">25 planned · 12 validated</span></div>
+      <div class="strip ltr"><span>CASE <b>FA-05</b></span><span>SOC · Detection Engineering · Wazuh</span><span><b>2026</b></span><span class="status s-part">15 use cases</span></div>
       <div class="pbody">
         <div>
           <h3 data-i18n="soc.h">Healthcare SOC Simulation with Wazuh</h3>
           <div class="desc">
             <p data-i18n="soc.p1">A lab that simulates a hospital environment and detects attacks against it: Wazuh manager on Ubuntu, Windows 10 and Ubuntu agents, Sysmon telemetry, and a Kali machine for attack simulation, all on VMware.</p>
-            <p data-i18n="soc.p2">I designed 25 healthcare-oriented detection use cases and wrote custom rules for them. 12 were validated in documented testing; the rest still need validation or troubleshooting.</p>
+            <p data-i18n="soc.p2">I designed 15 healthcare-oriented detection use cases and wrote custom rules for them. The validation result for each case will be added after its evidence is reviewed.</p>
           </div>
-          <div style="margin-top:14px"><div class="meter"><i style="width:48%;background:var(--ok)"></i></div><p class="mono muted" style="margin-top:6px"><span class="ltr">12 / 25</span> <span data-i18n="soc.meter">validated in documented testing · 13 planned, not yet validated</span></p></div>
+          <p class="mono muted" style="margin-top:14px"><span class="ltr">15</span> <span data-i18n="soc.meter">detection use cases · validation results to be added after evidence review</span></p>
         </div>
         <div class="console ltr">
           <div class="chead"><span>wazuh://healthcare-lab</span><span class="live">● simulation</span></div>
@@ -156,7 +167,7 @@
     <div class="tbl" style="margin-bottom:28px"><table><thead><tr><th data-i18n="socs.c1">Lab / capability</th><th data-i18n="socs.c2">What it shows</th></tr></thead><tbody id="socRows"></tbody></table></div>
     <div class="panel">
       <h3 data-i18n="uc.h">Detection use-case library</h3>
-      <p class="muted" style="font-size:.9rem;margin-bottom:14px" data-i18n="uc.p">Use cases from the 25-case healthcare library. Rule source, ATT&amp;CK mapping and test result for each one will be added from the original report.</p>
+      <p class="muted" style="font-size:.9rem;margin-bottom:14px" data-i18n="uc.p">Use cases from the 15-case healthcare library. Rule source, ATT&amp;CK mapping and test result for each one will be added from the original report.</p>
       <div class="grid" id="ucGrid"></div>
     </div>
   </div>
@@ -214,6 +225,8 @@
       <div style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:10px 16px;align-items:center">
         <a href="projects/cybertwin/index.html#architecture" style="font-family:var(--display);font-weight:600">CyberTwin</a>
         <div class="tags ltr" style="margin:0"><span>Home Assistant</span><span>MQTT</span><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>Docker</span></div>
+        <a href="projects/qutran/index.html#limits" style="font-family:var(--display);font-weight:600">QUTRAN</a>
+        <div class="tags ltr" style="margin:0"><span>Webots R2025a</span><span>Arduino HC-SR04</span><span>Python</span><span>Mosquitto MQTT</span><span>Node-RED</span><span>ThingsBoard 3.8.1</span><span>Hermes Agent</span><span>Flask</span><span>Telegram</span></div>
       </div>
     </div>
   </div>
@@ -256,7 +269,7 @@ window.I18N={ar:{
  'hero.eyebrow':'بورتفوليو تفاعلي في الأمن السيبراني · السعودية','hero.name':'فاطمة الحسين','hero.role':'خريجة أمن سيبراني · مركز العمليات الأمنية، التحقيق الجنائي الرقمي واستخبارات التهديدات',
  'hero.lede':'استكشف مشاريعي، وافتح ملفات تحقيقاتي، وتابع طريقة تفكيري في قراءة الأدلة. بُني هذا الموقع من أعمالي في جامعة أم القرى، والتدريب التعاوني في وزارة الحج والعمرة، وأكاديمية كاوست، ومعسكر أكاديمية طويق المتقدم في الجرائم السيبرانية والتحقيق الجنائي الرقمي.',
  'hero.cta1':'جرّب محاكاة CyberTwin','hero.cta2':'تصفّح التحقيقات',
- 'stat.gpa':'المعدل من 4.00 · مرتبة الشرف الأولى','stat.kaust':'تدريب متقدم في الأمن السيبراني، أكاديمية كاوست','stat.devices':'جهاز منزل ذكي في CyberTwin','stat.wazuh':'حالة كشف تم التحقق منها في Wazuh',
+ 'stat.gpa':'المعدل من 4.00 · مرتبة الشرف الأولى','stat.kaust':'تدريب متقدم في الأمن السيبراني، أكاديمية كاوست','stat.devices':'جهاز منزل ذكي في CyberTwin','stat.wazuh':'حالة استخدام للكشف الأمني باستخدام Wazuh',
  'hero.quote':'اكتشاف التنبيه هو البداية، أما فهم القصة خلف الأدلة فهو جوهر العمل.',
  'idx.about':'نبذة','about.h':'نبذة عني',
  'about.p1':'أنا خريجة أمن سيبراني من جامعة أم القرى في المملكة العربية السعودية. تشكّل مساري من اهتمام عميق بكيفية حدوث الهجمات السيبرانية، وكيف يمكن اكتشافها، وكيف تُستخدم الأدلة الرقمية في التحقيق فيها.',
@@ -265,12 +278,12 @@ window.I18N={ar:{
  'about.p4':'اكتشاف التنبيهات هو البداية، أما فهم القصة خلف الأدلة فهو جوهر العمل.',
  'f.degree':'الدرجة','f.degreev':'بكالوريوس الأمن السيبراني','f.uni':'الجامعة','f.univ':'جامعة أم القرى','f.gpa':'المعدل','f.dist':'التقدير','f.distv':'مرتبة الشرف الأولى','f.focus':'التخصص','f.based':'المقر','f.basedv':'المملكة العربية السعودية','f.open':'متاحة لـ','f.openv':'فرص العمل بما فيها الرياض',
  'idx.projects':'المشاريع','proj.h':'المشاريع والمختبرات الدفاعية','proj.p':'لكل مشروع صفحة مستقلة بتجربة تناسب طبيعته. تُضاف الصفحات تباعًا بعد مراجعة المواد الأصلية لكل مشروع.',
- 'proj.ct.tag':'مشروع التخرج · أمن إنترنت الأشياء · التوأم الرقمي','proj.ct.p':'توأم رقمي أمني لمنزل ذكي يراقب أجهزة إنترنت الأشياء، ويكتشف التهديدات، ويعرض كل حدث داخل نموذج رقمي حي. جرّب خمسة سيناريوهات هجوم في محاكاة تفاعلية مستوحاة من المشروع.','proj.ct.cta':'افتح المحاكاة ←',
- 'soc.meter':'تم التحقق منها في الاختبارات الموثقة · 13 مخطط لها ولم يتم التحقق منها بعد','soc.h':'محاكاة مركز عمليات أمنية لمستشفى باستخدام Wazuh','soc.p1':'مختبر يحاكي بيئة مستشفى ويكتشف الهجمات عليها: مدير Wazuh على Ubuntu، ووكلاء على Windows 10 وUbuntu، وبيانات Sysmon، وجهاز Kali لمحاكاة الهجمات، وجميعها على VMware.','soc.p2':'صممت 25 حالة كشف موجهة لبيئة الرعاية الصحية وكتبت لها قواعد مخصصة. تم التحقق من 12 حالة في الاختبارات الموثقة، والبقية تحتاج إلى تحقق أو معالجة إضافية.',
+ 'proj.ct.tag':'مشروع التخرج · أمن إنترنت الأشياء · التوأم الرقمي','proj.ct.p':'توأم رقمي أمني لمنزل ذكي يراقب أجهزة إنترنت الأشياء، ويكتشف التهديدات، ويعرض كل حدث داخل نموذج رقمي حي. جرّب خمسة سيناريوهات هجوم في محاكاة تفاعلية مستوحاة من المشروع.','proj.ct.cta':'افتح المحاكاة ←','proj.qt.tag':'مشروع جماعي · أمن أنظمة التحكم الصناعية · التحقيق الجنائي الرقمي','proj.qt.p':'أمن سيبراني-فيزيائي هجين وتحقيق جنائي رقمي لمحطة نقل نفط: حساس حقيقي يُطابَق مع توأم رقمي ثلاثي الأبعاد، و15 قاعدة كشف، ووكيل محقق للقراءة فقط. شغّل الأعطال والهجمات في غرفة تحكم تفاعلية.','proj.qt.cta':'افتح غرفة التحكم ←',
+ 'soc.meter':'حالة استخدام للكشف · تُضاف نتائج التحقق بعد مراجعة الأدلة','soc.h':'محاكاة مركز عمليات أمنية لمستشفى باستخدام Wazuh','soc.p1':'مختبر يحاكي بيئة مستشفى ويكتشف الهجمات عليها: مدير Wazuh على Ubuntu، ووكلاء على Windows 10 وUbuntu، وبيانات Sysmon، وجهاز Kali لمحاكاة الهجمات، وجميعها على VMware.','soc.p2':'صممت 15 حالة استخدام للكشف موجهة لبيئة الرعاية الصحية وكتبت لها قواعد مخصصة. تُضاف نتيجة التحقق من كل حالة بعد مراجعة أدلتها.',
  'idx.cases':'التحقيقات','cases.h':'أرشيف التحقيقات','cases.p':'تحقيقات عملية من معسكر طويق والدراسة الجامعية، أُجريت في مختبرات تدريبية وليست تحقيقات رسمية في قضايا حقيقية. تحصل كل قضية على صفحة تفاعلية خاصة بعد مراجعة تقريرها الأصلي.',
  'idx.malware':'مختبر البرمجيات الخبيثة','mw.h':'تحليل البرمجيات الخبيثة والهندسة العكسية',
  'idx.soc':'مركز العمليات','socs.h':'مركز العمليات الأمنية وهندسة الكشف','socs.c1':'المختبر / القدرة','socs.c2':'ماذا يوضح',
- 'uc.h':'مكتبة حالات الكشف','uc.p':'حالات من مكتبة الرعاية الصحية المكونة من 25 حالة. ستُضاف القاعدة وربطها بـ ATT&amp;CK ونتيجة اختبارها من التقرير الأصلي.',
+ 'uc.h':'مكتبة حالات الكشف','uc.p':'حالات من مكتبة الرعاية الصحية المكونة من 15 حالة. ستُضاف القاعدة وربطها بـ ATT&amp;CK ونتيجة اختبارها من التقرير الأصلي.',
  'idx.cti':'استخبارات التهديدات','cti.h':'استخبارات التهديدات','cti.p':'تنقّل بين مراحل سلسلة الهجوم السيبراني لترى ما يفعله المهاجم في كل مرحلة وما يمكن للمدافع مراقبته.','cti.work':'أعمال الاستخبارات',
  'idx.exp':'الخبرة','exp.h':'وزارة الحج والعمرة','exp.p':'متدربة تعاونية في الأمن السيبراني، إدارة أمن المعلومات · من 2 مارس إلى 26 يونيو 2025. مصنفة حسب المجال، ولا تُنشر أي لقطات أو مستندات داخلية.','exp.c1':'المجال','exp.c2':'الخبرة',
  'idx.edu':'التعليم','edu.h':'التعليم والتدريب','edu.uqu':'جامعة أم القرى','edu.uqup':'بكالوريوس الأمن السيبراني','edu.honors':'من 4.00 · مرتبة الشرف الأولى','edu.mohdate':'2 مارس ← 26 يونيو 2025','edu.moh':'وزارة الحج والعمرة','edu.mohp':'تدريب تعاوني، إدارة أمن المعلومات','edu.kaustdate':'40 ساعة','edu.kaust':'أكاديمية كاوست','edu.kaustp':'برنامج الأمن السيبراني المتقدم','edu.tuwaiq':'أكاديمية طويق','edu.tuwaiqp':'المعسكر المتقدم في الجرائم السيبرانية والتحقيق الجنائي الرقمي','cert.h':'الشهادات والإنجازات',
@@ -381,11 +394,13 @@ function renderCerts(){const g=$('#certGrid');g.innerHTML='';certs.forEach(c=>{c
 
 /* arsenal. kind: hands = hands-on use (confirmed by Fatmah); training = cooperative training, nature of use to be detailed from the training report; team = team project, personal contribution to be detailed; hidden = under review, not shown.
    Links only point to work on this site that documents the tool. */
-const R_={en:'Remcos RAT analysis',ar:'تحليل Remcos RAT',href:'cases/remcos-rat/index.html'},D1={en:'DF-01 DJI Phantom',ar:'DF-01 DJI Phantom',href:'cases/dji-phantom/index.html'},D2={en:'DF-02 Canada Flight',ar:'DF-02 Canada Flight',href:'cases/canada-flight/index.html'},WZ={en:'Healthcare SOC lab',ar:'مختبر SOC الصحي',href:'#soc'},TR={en:'Cooperative training, Ministry of Hajj and Umrah',ar:'التدريب التعاوني، وزارة الحج والعمرة'},TI={en:'Integrated Threat Intelligence Platform (team project)',ar:'منصة استخبارات التهديدات المتكاملة (مشروع جماعي)'};
+const R_={en:'Remcos RAT analysis',ar:'تحليل Remcos RAT',href:'cases/remcos-rat/index.html'},D1={en:'DF-01 DJI Phantom',ar:'DF-01 DJI Phantom',href:'cases/dji-phantom/index.html'},D2={en:'DF-02 Canada Flight',ar:'DF-02 Canada Flight',href:'cases/canada-flight/index.html'},WZ={en:'Healthcare SOC lab',ar:'مختبر SOC الصحي',href:'#soc'},TR={en:'Cooperative training, Ministry of Hajj and Umrah',ar:'التدريب التعاوني، وزارة الحج والعمرة'},TI={en:'Integrated Threat Intelligence Platform (team project)',ar:'منصة استخبارات التهديدات المتكاملة (مشروع جماعي)'},QT={en:'QUTRAN (team project)',ar:'قطران (مشروع جماعي)',href:'projects/qutran/index.html'},CT={en:'CyberTwin (graduation project)',ar:'CyberTwin (مشروع التخرج)',href:'projects/cybertwin/index.html'};
 const ars=[
  [{en:'Digital Forensics',ar:'التحقيق الجنائي الرقمي'},[['AirData',[D1,D2],'hands'],['ExifTool',[D1],'hands'],['iMazing',[D1],'hands'],['Autopsy',[],'hands'],['FTK Imager',[],'hands'],['Magnet AXIOM',[],'hands'],['Volatility 3',[],'hands'],['Eric Zimmerman Tools',[],'hands'],['ALEAPP',[],'hands'],['iLEAPP',[],'hidden']]],
  [{en:'Malware Analysis & Reverse Engineering',ar:'تحليل البرمجيات الخبيثة والهندسة العكسية'},[['IDA',[R_],'hands'],['Detect It Easy',[R_],'hands'],['PEview',[R_],'hands'],['PEStudio',[R_],'hands'],['ANY.RUN',[R_],'hands'],['Process Monitor',[R_],'hands'],['Process Explorer',[R_],'hands'],['HxD',[],'hands'],['UPX',[],'hands'],['CyberChef',[],'hands']]],
- [{en:'SOC & Detection',ar:'مركز العمليات والكشف'},[['Wazuh',[WZ],'hands'],['Sysmon',[WZ,R_],'hands'],['VirusTotal',[WZ,R_],'hands'],['Splunk',[TR],'training']]],
+ [{en:'SOC & Detection',ar:'مركز العمليات والكشف'},[['Detection Engineering',[WZ,QT],'hands'],['Wazuh',[WZ],'hands'],['Sysmon',[WZ,R_],'hands'],['VirusTotal',[WZ,R_],'hands'],['Splunk',[TR],'training']]],
+ [{en:'OT, IoT & Cyber-Physical Security',ar:'أمن الأنظمة الصناعية وإنترنت الأشياء والأنظمة السيبرانية-الفيزيائية'},[['OT & ICS Security',[QT],'hands'],['Cyber-Physical Systems Security',[QT],'hands'],['IoT Security',[CT,QT],'hands'],['Cyber-Physical Digital Forensics',[QT],'hands'],['Digital Twin Simulation',[CT,QT],'hands'],['Webots',[QT],'hands'],['Arduino & Sensor Integration',[QT],'hands'],['MQTT & Mosquitto',[CT,QT],'hands'],['Node-RED',[QT],'hands'],['ThingsBoard',[QT],'hands']]],
+ [{en:'AI Agents',ar:'وكلاء الذكاء الاصطناعي'},[['AI Agent Customization',[QT],'hands'],['Hermes Agent',[QT],'hands']]],
  [{en:'Threat Intelligence',ar:'استخبارات التهديدات'},[['MITRE ATT&CK Navigator',[],'hands'],['MISP',[TI],'team'],['TheHive',[TI],'team'],['Cortex',[TI],'team'],['Recorded Future',[TR],'training']]],
  [{en:'Network & Vulnerability',ar:'الشبكات والثغرات'},[['Wireshark',[],'hands'],['Nessus',[TR],'training'],['Tenable',[TR],'training'],['Cloudflare',[TR],'training']]],
  [{en:'Development & Infrastructure',ar:'التطوير والبنية التحتية'},[['Python',[],'hands'],['Bash',[],'hands'],['Docker',[],'hands'],['Git',[],'hands'],['GitHub',[{en:'This portfolio',ar:'هذا البورتفوليو'}],'hands']]]

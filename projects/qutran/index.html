@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUTRAN | Cyber-Physical Security for Oil Transfer Stations | Fatmah Alhusieen</title>
+<meta name="description" content="QUTRAN (OTS-01): a hybrid cyber-physical security and digital forensics system for an oil transfer station. Interactive illustrative simulation of the station, detection rules and the read-only investigator agent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script src="../../assets/js/i18n.js"></script>
+<style>
+/* Page idea: the portfolio frame (brown nav and footer) around QUTRAN's own control room.
+   Inside <main> the palette switches to QUTRAN's identity: dark slate, crude-oil amber, copper alarms. */
+main.qt{
+  --bg:#11171c;--surface:#172028;--well:#0e1317;--line:#27333d;--ink:#eaf0f3;--soft:#c4cfd6;--muted:#8b9aa5;
+  --tag:#e7a74a;--amber:#e7a74a;--copper:#d35f3b;--ok:#6fcf97;--warn:#e7a74a;--bad:#ef6b5b;--cyber:#c9a8f0;--p1:#5aa9e6;--p2:#e2734a;
+  background:var(--bg);color:var(--ink)}
+main.qt a{color:var(--amber)}
+main.qt code{background:#1d2933;border-color:var(--line);color:#ffd59a}
+.crumbs{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.crumbs a{color:var(--muted);text-decoration:none}
+.qhero{padding:44px 0 34px;border-bottom:1px solid var(--line);background:radial-gradient(1200px 400px at 85% -10%,rgba(231,167,74,.10),transparent 60%),linear-gradient(180deg,#141b21,#11171c)}
+.qmark{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:14px}
+.qmark .ar{font-family:var(--arabic);font-weight:700;font-size:clamp(3rem,8vw,5.2rem);line-height:1;color:#f3c58a}
+.qmark .lat{font-family:var(--mono);letter-spacing:.55em;color:var(--amber);font-size:.95rem;padding-bottom:10px}
+.qhero h1{font-size:clamp(1.5rem,3.2vw,2.3rem);margin:16px 0 8px;max-width:30ch;border-inline-start:4px solid var(--copper);padding-inline-start:14px}
+html[lang="ar"] .qhero h1{font-family:var(--arabic)}
+.qhero .sub{color:var(--soft);max-width:70ch}
+.qchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.qchips span{font-family:var(--mono);font-size:.72rem;border:1px solid #5b4523;color:#f0c98f;border-radius:999px;padding:3px 10px;background:rgba(231,167,74,.06)}
+.qstats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:22px}
+@media (max-width:760px){.qstats{grid-template-columns:repeat(2,1fr)}}
+.qstats div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.qstats b{display:block;font-family:var(--display);font-size:1.8rem;color:var(--amber);line-height:1.1}
+.qstats span{font-size:.8rem;color:var(--muted)}
+.notes2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+@media (max-width:760px){.notes2{grid-template-columns:1fr}}
+.qnote{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--well);font-size:.88rem;color:var(--soft)}
+.qnote b.i{color:var(--amber);font-family:var(--mono)}
+.qnote.warn{border-color:#5b4523}
+.qnote.ro{border-color:#24503a}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.jump a{font-size:.82rem;text-decoration:none;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--surface)}
+.jump a:hover{color:var(--ink);border-color:var(--amber)}
+
+.qs{padding:56px 0;border-bottom:1px solid var(--line)}
+.qs .k{font-family:var(--mono);font-size:.72rem;color:var(--amber);text-transform:uppercase;letter-spacing:.08em}
+.qs h2{font-size:clamp(1.6rem,3vw,2.2rem);margin:6px 0 10px}
+html[lang="ar"] .qs h2,html[lang="ar"] .qs h3{font-family:var(--arabic)}
+.qs .lead{color:var(--soft);max-width:75ch;margin-bottom:22px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.g3{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.g3,.g2{grid-template-columns:1fr}}
+.card2{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card2 h3{font-size:1.02rem;margin-bottom:6px}
+.card2 p{color:var(--soft);font-size:.9rem}
+.card2 .ic{font-family:var(--mono);font-size:.7rem;color:var(--amber)}
+
+/* ---------- control room ---------- */
+.room{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#141c23,#10161b);overflow:hidden}
+.roombar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.74rem;color:var(--muted);direction:ltr}
+.roombar b{color:var(--ink);font-weight:500}
+.roombar .sim{color:#f0c98f;border:1px solid #5b4523;border-radius:999px;padding:2px 9px}
+.roomgrid{display:grid;grid-template-columns:1fr}
+.plant{position:relative;border-bottom:1px solid var(--line);min-width:0;overflow-x:auto}
+.plant svg{min-width:720px}
+.swipe{display:none;font-family:var(--mono);font-size:.68rem;color:var(--muted);text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
+@media (max-width:760px){.swipe{display:block}}
+.sidw{overflow-x:auto}
+.plant svg{display:block;width:100%;height:auto;direction:ltr}
+.hmi{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px 16px;align-items:start;min-width:0}
+@media (max-width:860px){.hmi{grid-template-columns:1fr}}
+.hmi>div{min-width:0;display:grid;gap:8px;align-content:start}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{background:var(--well);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+.tile .l{font-family:var(--mono);font-size:.64rem;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between;gap:6px}
+.tile .v{font-family:var(--display);font-size:1.25rem;font-weight:600;direction:ltr;text-align:start}
+.tile .v small{font-size:.7rem;color:var(--muted);font-family:var(--mono);margin-inline-start:4px}
+.tile .tv{font-family:var(--mono);font-size:.66rem;color:#f0c98f;min-height:1em}
+.tile.alarm{border-color:var(--bad);box-shadow:0 0 0 1px rgba(239,107,91,.25) inset}
+.tile.cy{border-color:var(--cyber)}
+.spark{width:100%;height:34px;display:block;margin-top:4px}
+.cls{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--well);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.badge{font-family:var(--mono);font-size:.7rem;border-radius:6px;padding:3px 8px;border:1px solid currentColor;white-space:nowrap}
+.b-ok{color:var(--ok)}.b-fault{color:var(--warn)}.b-cyber{color:var(--cyber)}.b-sec{color:var(--bad)}.b-comm{color:var(--p1)}.b-op{color:#9fd6c2}.b-idle{color:var(--muted)}
+.anom{height:7px;border-radius:4px;background:#22303a;overflow:hidden;margin-top:6px}
+.anom i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));transition:width .4s}
+.sid{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.68rem;direction:ltr}
+.sid th{color:var(--muted);font-weight:400;text-align:left;padding:3px 4px;border-bottom:1px solid var(--line)}
+.sid td{padding:3px 4px;border-bottom:1px solid #1c262e;white-space:nowrap}
+.sid .m{color:var(--ok)}.sid .x{color:var(--bad)}.sid .w{color:var(--warn)}
+.hmi h4{font-family:var(--mono);font-size:.66rem;color:var(--muted);font-weight:400;text-transform:uppercase;letter-spacing:.06em;margin:2px 0 4px}
+
+.ctrl{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:10px}
+.scen{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.scen button{flex:0 0 auto;min-width:150px;max-width:190px;text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:grid;gap:2px}
+.scen button:hover{border-color:#4a5966}
+.scen button[aria-pressed="true"]{border-color:var(--amber);background:#1f2a33;box-shadow:0 0 0 1px rgba(231,167,74,.3) inset}
+.scen .c{font-family:var(--mono);font-size:.66rem;display:flex;justify-content:space-between;gap:6px}
+.scen .n{font-size:.84rem;font-weight:600;line-height:1.25}
+.scen .t{font-size:.7rem;color:var(--muted)}
+.runrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qbtn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-size:.84rem;color:var(--ink)}
+.qbtn.pri{background:var(--amber);border-color:var(--amber);color:#1b130a;font-weight:600}
+.qbtn[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.qbtn:disabled{opacity:.45;cursor:default}
+.togg{display:inline-flex;align-items:center;gap:7px;font-size:.82rem;color:var(--soft);cursor:pointer}
+.togg input{accent-color:var(--amber)}
+.sdesc{font-size:.86rem;color:var(--soft)}
+
+/* data path strip */
+.path{border-top:1px solid var(--line);padding:10px 12px;overflow-x:auto}
+.path svg{display:block;width:100%;min-width:760px;height:auto;direction:ltr}
+
+/* log + case */
+.lowgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);border-top:1px solid var(--line)}
+@media (max-width:980px){.lowgrid{grid-template-columns:1fr}}
+.qlog{padding:12px 14px;border-inline-end:1px solid var(--line);max-height:420px;overflow:auto;min-width:0}
+@media (max-width:980px){.qlog{border-inline-end:0;border-bottom:1px solid var(--line);max-height:300px}}
+.qlog ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qlog li{display:grid;grid-template-columns:64px 96px minmax(0,1fr);gap:8px;font-size:.8rem;align-items:start;animation:fin .35s ease}
+.qlog li .tm{font-family:var(--mono);font-size:.7rem;color:var(--muted);direction:ltr}
+.qlog li .src{font-family:var(--mono);font-size:.66rem;border-radius:5px;padding:1px 6px;text-align:center;border:1px solid var(--line);color:var(--soft)}
+.qlog li.r .src{color:var(--amber);border-color:#5b4523}.qlog li.h .src{color:var(--cyber);border-color:#4b3d63}.qlog li.tg .src{color:var(--p1);border-color:#26445c}.qlog li.tb .src{color:#9fd6c2;border-color:#2c4c43}.qlog li.pl .src{color:var(--bad);border-color:#5a2a25}
+@keyframes fin{from{opacity:0;transform:translateY(-4px)}to{opacity:1}}
+.case{padding:12px 14px;min-width:0}
+.case .empty{color:var(--muted);font-size:.86rem;padding:18px 0}
+.qchead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.qchead .id{font-family:var(--mono);font-size:.78rem;color:var(--soft)}
+.qsev{display:flex;align-items:center;gap:10px;margin:10px 0}
+.qsev .qnum{font-family:var(--display);font-size:2rem;font-weight:800;direction:ltr}
+.band{font-family:var(--mono);font-size:.72rem;padding:3px 9px;border-radius:6px;color:#111}
+.band.LOW{background:#6fcf97}.band.MEDIUM{background:#e7c14a}.band.HIGH{background:#ef8a4b}.band.CRITICAL{background:#ef5b4b;color:#fff}
+.fac{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:3px;font-size:.8rem;color:var(--soft)}
+.fac li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #23303a;padding:2px 0}
+.fac li b{font-family:var(--mono);font-weight:500;direction:ltr}
+.hyp{display:grid;gap:5px;margin:8px 0}
+.hyp div{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:.8rem}
+.hyp .cf{font-family:var(--mono);font-size:.66rem;text-align:center;border-radius:5px;padding:1px 0}
+.cf.high{background:rgba(239,107,91,.18);color:#ffb3a8}.cf.medium{background:rgba(231,167,74,.16);color:#f3c58a}.cf.low{background:#1e2830;color:var(--muted)}
+.rules{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.rules span{font-family:var(--mono);font-size:.68rem;border:1px solid #5b4523;color:#f0c98f;border-radius:5px;padding:1px 7px}
+.hash{font-family:var(--mono);font-size:.66rem;color:#9fd6c2;word-break:break-all;direction:ltr;text-align:start;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stages div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:.72rem;color:var(--muted);background:var(--well)}
+.stages div.on{color:var(--ink);border-color:var(--amber)}
+.stages b{display:block;font-family:var(--mono);font-size:.64rem;color:var(--amber);font-weight:500}
+.steps{margin:6px 0 0;padding-inline-start:18px;font-size:.82rem;color:var(--soft)}
+
+/* svg plant styles */
+.pipe{fill:none;stroke:#2c3a45;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.pipe2{fill:none;stroke:#3a4a56;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
+.oil{fill:none;stroke:#c98a2e;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 12;opacity:0;transition:opacity .4s}
+.oil.on{opacity:1;animation:flow 1.1s linear infinite}
+.oil.fast{animation-duration:.6s}
+@keyframes flow{to{stroke-dashoffset:-22}}
+.tank-body{fill:#1b252d;stroke:#4a5966;stroke-width:2}
+.tank-liq{fill:url(#oilGrad);transition:y .5s,height .5s}
+.tl{font:600 11px var(--mono);fill:#c4cfd6}
+.tl2{font:500 9.5px var(--mono);fill:#8b9aa5}
+.tag rect{fill:#121a20;stroke:#3a4a56;stroke-width:1;rx:4}
+.tag text{font:500 10px var(--mono);fill:#d4dde2}
+.tag circle{stroke:#11171c;stroke-width:1.5}
+.tag{cursor:pointer}
+.tag:hover rect,.tag.sel rect{stroke:#e7a74a}
+.tag.alm rect{stroke:#ef6b5b}
+.tag.cy rect{stroke:#c9a8f0;stroke-dasharray:3 2}
+.impeller{transform-box:fill-box;transform-origin:center}
+.impeller.run{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.beacon{transition:fill .2s}
+.beacon.on{fill:#ff4d3d;animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{fill:#5a1a14}}
+.glow{opacity:0;transition:opacity .3s}.glow.on{opacity:.55}
+.gas{opacity:0;transition:opacity .8s}.gas.on{opacity:.8}
+.puddle{opacity:0;transition:opacity .8s}.puddle.on{opacity:1}
+.spill{opacity:0;transition:opacity .6s}.spill.on{opacity:1}
+.who{opacity:0;transition:transform 1.2s ease,opacity .4s}.who.on{opacity:1}
+.rpkt{opacity:0}.rpkt.on{opacity:1}
+.esdtxt{opacity:0}.esdtxt.on{opacity:1}
+
+.insp{position:absolute;inset-inline-end:10px;top:10px;width:min(300px,calc(100% - 20px));background:rgba(14,19,23,.96);border:1px solid var(--amber);border-radius:12px;padding:12px 14px;font-size:.84rem;box-shadow:0 10px 30px rgba(0,0,0,.4);display:none}
+.insp.on{display:block}
+.insp h5{margin:0 0 4px;font-family:var(--mono);font-size:.8rem;color:var(--amber);font-weight:500}
+.insp p{color:var(--soft);margin-top:4px}
+.insp .x{position:absolute;inset-inline-end:8px;top:6px;background:none;border:0;color:var(--muted);font-size:1rem}
+.insp dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:.78rem}
+.insp dt{color:var(--muted)}.insp dd{margin:0;font-family:var(--mono);direction:ltr;text-align:start}
+
+/* architecture */
+.arch{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.archbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
+.archsvg{padding:10px;overflow-x:auto}
+.archsvg svg{display:block;width:100%;min-width:720px;height:auto;direction:ltr}
+.anode rect{fill:#121a20;stroke:#3a4a56;stroke-width:1.5}
+.anode{cursor:pointer}
+.anode:hover rect,.anode.sel rect{stroke:#e7a74a}
+.anode.down rect{stroke:#ef6b5b;stroke-dasharray:5 4;fill:#1d1416}
+.anode text{fill:#eaf0f3;font:600 13px var(--body)}
+.anode .s{fill:#8b9aa5;font:400 10.5px var(--mono)}
+.alink{fill:none;stroke:#3a4a56;stroke-width:2}
+.alink.p1{stroke:#5aa9e6}.alink.p2{stroke:#e2734a}.alink.dead{stroke:#4a2a2a;stroke-dasharray:4 5}
+.apkt{r:4.5}
+.archout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:14px;border-top:1px solid var(--line)}
+@media (max-width:760px){.archout{grid-template-columns:1fr}}
+.stat-line{font-family:var(--mono);font-size:.78rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* tables */
+.tbl2{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tbl2 table{width:100%;border-collapse:collapse;font-size:.86rem}
+.tbl2 th{font-family:var(--mono);font-size:.66rem;color:var(--amber);text-transform:uppercase;text-align:start;padding:9px 12px;border-bottom:1px solid var(--line);font-weight:500;white-space:nowrap}
+.tbl2 td{padding:9px 12px;border-bottom:1px solid #1e2930;vertical-align:top;color:var(--soft)}
+.tbl2 td:first-child{color:var(--ink)}
+.tbl2 tr.hl td{background:rgba(231,167,74,.07)}
+.tbl2 .c{font-family:var(--mono);font-size:.78rem;white-space:nowrap;color:#f0c98f}
+.rulegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:900px){.rulegrid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.rulegrid{grid-template-columns:1fr 1fr}}
+.rule{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;transition:border-color .3s,background .3s}
+.rule b{font-family:var(--mono);color:var(--amber);font-weight:500;font-size:.8rem}
+.rule p{font-size:.8rem;color:var(--soft);margin-top:3px}
+.rule.fire{border-color:var(--bad);background:rgba(239,107,91,.08)}
+.principle{border:1px solid #5b4523;background:rgba(231,167,74,.06);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+@media (max-width:760px){.principle{grid-template-columns:1fr}}
+.principle h3{font-size:1rem;margin-bottom:4px}
+.principle p{font-size:.88rem;color:var(--soft)}
+.caveat{font-size:.86rem;color:var(--soft);border-inline-start:3px solid var(--cyber);padding:6px 12px;background:var(--well);border-radius:6px;margin-top:14px}
+.secrows{display:grid;gap:6px}
+.secrows div{display:grid;grid-template-columns:34px 150px 1fr;gap:10px;font-size:.86rem;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+@media (max-width:640px){.secrows div{grid-template-columns:30px 1fr}.secrows div p{grid-column:1/-1}}
+.secrows b{font-family:var(--mono);color:var(--amber);font-weight:500}
+.secrows span{font-weight:600}
+.secrows p{color:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:.84rem;color:var(--muted)}
+.tabs button[aria-pressed="true"]{border-color:var(--amber);color:var(--ink)}
+
+/* agent */
+.skills{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:900px){.skills{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.skills{grid-template-columns:1fr}}
+.sgroup{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.sgroup h3{font-size:.95rem;margin-bottom:8px}
+.sgroup ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sgroup li{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:.82rem}
+.sgroup li b{font-family:var(--mono);color:var(--muted);font-weight:400;font-size:.72rem}
+.sgroup li code{font-size:.74rem;background:none;border:0;padding:0;color:#ffd59a}
+.sgroup li span{display:block;color:var(--soft)}
+.calc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px}
+@media (max-width:760px){.calc{grid-template-columns:1fr}}
+.calc label{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.86rem;padding:6px 0;border-bottom:1px dashed #23303a;cursor:pointer}
+.calc label b{font-family:var(--mono);font-weight:500;color:var(--amber);direction:ltr}
+.calc select{background:var(--well);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit;font-size:.84rem}
+.calc input[type=checkbox]{accent-color:var(--amber)}
+.calc input[type=range]{accent-color:var(--amber);width:110px}
+.meter2{height:12px;border-radius:6px;background:linear-gradient(90deg,#6fcf97 0 25%,#e7c14a 25% 45%,#ef8a4b 45% 70%,#ef5b4b 70% 100%);position:relative;margin:14px 0 6px}
+.meter2 i{position:absolute;top:-5px;width:3px;height:22px;background:#fff;border-radius:2px;transition:left .3s}
+.bands{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.64rem;color:var(--muted);direction:ltr}
+
+/* evidence */
+.evid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.evid{grid-template-columns:1fr}}
+.evid>*,.bf>*,.g2>*,.calc>*{min-width:0}
+.bf table{table-layout:fixed}.bf td,.bf th{white-space:normal}
+.json{font-family:var(--mono);font-size:.74rem;background:var(--well);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre;overflow-x:auto;color:#c4cfd6;direction:ltr;text-align:left;line-height:1.55}
+.json input{font:inherit;background:#1d2933;border:1px solid #5b4523;color:#ffd59a;border-radius:4px;padding:0 4px;width:7ch}
+.chain{display:grid;gap:6px}
+.blk{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--well);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.78rem}
+.blk.bad{border-color:var(--bad);background:rgba(239,107,91,.07)}
+.blk .n{font-family:var(--mono);color:var(--amber)}
+.blk .h{font-family:var(--mono);font-size:.64rem;color:var(--muted);word-break:break-all;direction:ltr;text-align:start}
+.blk input{font:inherit;font-size:.78rem;background:#1d2933;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:2px 6px;width:100%}
+.vres{font-family:var(--mono);font-size:.8rem;margin-top:8px}
+
+/* results */
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:900px){.res{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.res{grid-template-columns:1fr}}
+.res div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.res b{display:block;font-family:var(--display);font-size:2rem;color:var(--amber);direction:ltr;text-align:start}
+.res p{font-size:.86rem;color:var(--soft)}
+.res small{display:block;margin-top:8px;font-size:.74rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px}
+
+/* buncefield */
+.bf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.bf{grid-template-columns:1fr}}
+.tline{list-style:none;margin:0;padding:0;border-inline-start:2px solid var(--line);display:grid;gap:12px}
+.tline li{position:relative;padding-inline-start:16px;font-size:.88rem;color:var(--soft)}
+.tline li::before{content:"";position:absolute;inset-inline-start:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--amber)}
+.tline li b{font-family:var(--mono);color:var(--ink);font-weight:500;display:block;font-size:.8rem}
+.disc{border:1px solid #4b3d63;background:rgba(201,168,240,.06);border-radius:12px;padding:12px 14px;font-size:.88rem;color:var(--soft);margin-bottom:16px}
+
+.limits{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:900px){.limits{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.limits{grid-template-columns:1fr}}
+.limits div{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface)}
+.limits h3{font-size:.98rem;margin-bottom:6px}
+.limits p{font-size:.86rem;color:var(--soft)}
+.stack{display:flex;flex-wrap:wrap;gap:8px}
+.stack span{font-family:var(--mono);font-size:.78rem;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px}
+.stack span i{font-style:normal;color:var(--muted);font-size:.7rem;margin-inline-start:6px}
+.media{border:1px dashed #3a4a56;border-radius:12px;padding:16px;color:var(--muted);font-size:.88rem;margin-top:16px}
+main.qt :where(p,li,td,dd){overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand ltr" href="../../index.html">fatmah<b>@</b>dfir:~$</a>
+    <div class="navr">
+      <div class="navlinks">
+        <a href="#overview" data-i18n="nav.o">Overview</a>
+        <a href="#control" data-i18n="nav.c">Control room</a>
+        <a href="#architecture" data-i18n="nav.a">Architecture</a>
+        <a href="#detection" data-i18n="nav.d">Detection</a>
+        <a href="#agent" data-i18n="nav.ag">Agent</a>
+        <a href="#evidence" data-i18n="nav.ev">Evidence</a>
+        <a href="../../index.html#projects" data-i18n="nav.back">All projects</a>
+      </div>
+      <button class="langbtn" type="button" lang="ar">العربية</button>
+    </div>
+  </div>
+</nav>
+
+<main class="qt">
+
+<header class="qhero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../../index.html#projects" data-i18n="crumb">Portfolio / Projects</a> / QUTRAN · OTS-01</div>
+    <div class="qmark"><span class="ar" lang="ar">قطران</span><span class="lat">QUTRAN</span></div>
+    <h1 data-i18n="h1">Hybrid Cyber-Physical Security &amp; Digital Forensics for an Oil Transfer Station (OTS-01)</h1>
+    <p class="sub" data-i18n="sub">A real ultrasonic sensor beside the PLC cabinet, paired sample by sample with a 3D digital twin of the station. Node-RED detects the anomaly, and a customised read-only investigator agent opens the case, weighs the evidence, seals it and writes the forensic report.</p>
+    <div class="qchips"><span>Webots R2025a</span><span>Arduino HC-SR04</span><span>Mosquitto MQTT</span><span>Node-RED</span><span>ThingsBoard 3.8.1</span><span>Flask</span><span>Hermes Agent</span><span>Telegram</span></div>
+    <div class="qstats">
+      <div><b>25</b><span data-i18n="st.s">station sensors in the twin</span></div>
+      <div><b>15</b><span data-i18n="st.r">detection rules in Node-RED</span></div>
+      <div><b>14</b><span data-i18n="st.a">cyber and physical attacks</span></div>
+      <div><b>13</b><span data-i18n="st.f">monitored natural faults</span></div>
+      <div><b>21</b><span data-i18n="st.k">skills added to the agent</span></div>
+    </div>
+    <div class="notes2">
+      <div class="qnote warn"><b class="i">ⓘ</b><span data-i18n-html data-i18n="n.sim"><b>Illustrative simulation.</b> The control room on this page runs in your browser with generated values. It is not connected to the original system, and it is not a copy of it. Times, values and case numbers here are simulated; facts about the project come from its report.</span></div>
+      <div class="qnote ro"><b class="i" style="color:var(--ok)">RO</b><span data-i18n-html data-i18n="n.team"><b>Team project</b> at the Tuwaiq Academy Digital Forensics Bootcamp. The agent is <b>read-only</b>: it monitors, investigates and reports, and never controls the plant.</span></div>
+    </div>
+    <div class="jump">
+      <a href="#overview" data-i18n="j1">1 · The problem</a><a href="#control" data-i18n="j2">2 · Control room</a><a href="#architecture" data-i18n="j3">3 · Two paths</a><a href="#sensors" data-i18n="j4">4 · Sensors</a><a href="#detection" data-i18n="j5">5 · Detection</a><a href="#agent" data-i18n="j6">6 · The agent</a><a href="#evidence" data-i18n="j7">7 · Evidence</a><a href="#results" data-i18n="j8">8 · Results</a><a href="#buncefield" data-i18n="j9">9 · Buncefield</a><a href="#limits" data-i18n="j10">10 · Limits</a>
+    </div>
+  </div>
+</header>
+
+<!-- 1 OVERVIEW -->
+<section class="qs" id="overview">
+  <div class="wrap">
+    <span class="k" data-i18n="o.k">01 · Why it matters</span>
+    <h2 data-i18n="o.h">When the plant believes its own sensors</h2>
+    <p class="lead" data-i18n="o.p">In an industrial plant, the PLC and the operators act on what the sensors report. If a reading is frozen, spoofed or replayed, the protections may never trip, as when a stuck tank gauge let fuel keep flowing at Buncefield in 2005. QUTRAN watches an oil transfer station from both sides: the physical process and the data that describes it. When the two disagree, it treats the disagreement as something to investigate. It does not take the data at face value, and it does not declare an attack on its own.</p>
+    <div class="g3" id="pillars"></div>
+  </div>
+</section>
+
+<!-- 2 CONTROL ROOM -->
+<section class="qs" id="control">
+  <div class="wrap">
+    <span class="k" data-i18n="c.k">02 · Interactive · illustrative</span>
+    <h2 data-i18n="c.h">The control room: run a scenario on the station</h2>
+    <p class="lead" data-i18n="c.p">Pick a fault or an attack from the report and press Run. Watch the oil move, the pumps and valves change state, the data travel down both paths, the rules fire, and the agent open a case. Click any sensor tag on the station to see what it measures.</p>
+    <div class="room">
+      <div class="roombar"><span><b>OTS-01</b> · <span id="clock">10:00:00</span> · <span id="permit">PTW: none</span></span><span id="stState">STATION RUNNING</span><span class="sim" data-i18n="c.badge">SIMULATED IN BROWSER</span></div>
+      <div class="roomgrid">
+        <div class="plant">
+          <svg id="plant" viewBox="0 0 960 560" role="img" aria-labelledby="plantT"><title id="plantT">Oil transfer station OTS-01: tanks, pumps, valves, PLC cabinet and sensors</title></svg>
+          <div class="insp" id="insp" role="dialog" aria-live="polite"></div>
+        </div>
+        <p class="swipe" data-i18n="c.swipe">← swipe to see the whole station →</p>
+        <div class="hmi" id="hmi"></div>
+      </div>
+      <div class="path"><svg id="flow" viewBox="0 0 1080 150" role="img" aria-label="Data path"></svg></div>
+      <div class="ctrl">
+        <div class="scen" id="scen" role="group" aria-label="Scenarios"></div>
+        <p class="sdesc" id="sdesc"></p>
+        <p class="mono" style="font-size:.7rem;color:var(--muted)" data-i18n="c.pick">The 16 simulated scenarios are drawn from the project’s 27 (14 attacks and 13 faults): 13 of them directly, plus normal operation, the authorised-visit example and the combined insider scenario described in the report. Values and timings are illustrative; the project’s actual results are in section 08.</p>
+        <div class="runrow">
+          <button class="qbtn pri" id="run" type="button" data-i18n="c.run">▶ Run scenario</button>
+          <button class="qbtn" id="pause" type="button" data-i18n="c.pause">Pause</button>
+          <button class="qbtn" id="reset" type="button" data-i18n="c.reset">Reset</button>
+          <button class="qbtn" id="speed" type="button">×1</button>
+          <label class="togg"><input type="checkbox" id="truth"> <span data-i18n="c.truth">Reveal ground truth (hidden from detection)</span></label>
+        </div>
+      </div>
+      <div class="lowgrid">
+        <div class="qlog"><h4 class="mono muted" style="margin:0 0 8px;font-weight:400" data-i18n="c.log">EVENT LOG · SIMULATED</h4><ol id="log"></ol></div>
+        <div class="case" id="case"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 ARCHITECTURE -->
+<section class="qs" id="architecture">
+  <div class="wrap">
+    <span class="k" data-i18n="a.k">03 · Architecture</span>
+    <h2 data-i18n="a.h">Two independent data sources, one meeting point</h2>
+    <p class="lead" data-i18n="a.p">Data comes from two independent sources: the simulated station in Webots, and the real ultrasonic sensor through a Python bridge. Both meet in Node-RED. If one source stops, the other keeps flowing and the system reports the fault instead of going blind. Cut a path below to see what happens.</p>
+    <div class="arch">
+      <div class="archbar">
+        <button class="qbtn" type="button" id="cut1" aria-pressed="false" data-i18n="a.cut1">Stop Webots (path 1)</button>
+        <button class="qbtn" type="button" id="cut2" aria-pressed="false" data-i18n="a.cut2">Unplug the Arduino (path 2)</button>
+        <button class="qbtn" type="button" id="cutR" data-i18n="a.restore">Restore both</button>
+      </div>
+      <div class="archsvg"><svg id="archsvg" viewBox="0 0 1000 400" role="img" aria-label="QUTRAN architecture"></svg></div>
+      <div class="archout"><div id="archState"></div><div id="archNode"></div></div>
+    </div>
+    <div class="g2" style="margin-top:16px">
+      <div class="card2"><span class="ic">sample_id</span><h3 data-i18n="a.sid.h">Real sensor ↔ digital twin, matched by sample_id</h3><p data-i18n="a.sid.p">The bridge publishes each Arduino reading (5 per second) with a unique sample_id. Mosquitto delivers it separately to Webots and to Node-RED, and Webots republishes it as a “mirror” with the same number. Rule R15 pairs the two: one number with two different values points to tampering in transit, and a mirror number with no real reading points to an injected message.</p></div>
+      <div class="card2"><span class="ic">ground truth</span><h3 data-i18n="a.gt.h">Ground truth is kept away from detection</h3><p data-i18n="a.gt.p">Webots saves the true values in a local file that is never published. Attacks change only the reported data, and the detection system never sees the truth file, so it has to catch attacks through physical logic, not by knowing the answer.</p></div>
+    </div>
+    <p class="caveat" data-i18n="a.shared">The two sources are independent, but they still share part of the infrastructure: Mosquitto, Node-RED and ThingsBoard. The design keeps the system running when one source fails; it does not remove every single point of failure.</p>
+  </div>
+</section>
+
+<!-- 4 SENSORS -->
+<section class="qs" id="sensors">
+  <div class="wrap">
+    <span class="k" data-i18n="s.k">04 · Sensors</span>
+    <h2 data-i18n="s.h">What each sensor does in a real plant</h2>
+    <p class="lead" data-i18n="s.p">Every value is sent with its quality (GOOD / BAD) and status (LL / L / NORMAL / H / HH). Click a row to highlight the sensor on the station.</p>
+    <div class="tbl2"><table><thead><tr><th data-i18n="s.c1">Tag</th><th data-i18n="s.c2">Sensor</th><th data-i18n="s.c3">Location</th><th data-i18n="s.c4">Unit</th><th data-i18n="s.c5">Role in a real plant</th></tr></thead><tbody id="sensRows"></tbody></table></div>
+  </div>
+</section>
+
+<!-- 5 DETECTION -->
+<section class="qs" id="detection">
+  <div class="wrap">
+    <span class="k" data-i18n="d.k">05 · Detection in Node-RED</span>
+    <h2 data-i18n="d.h">Fault or attack?</h2>
+    <div class="principle">
+      <div><h3 data-i18n="d.f.h">A fault: the sensors agree</h3><p data-i18n="d.f.p">A real fault shows up in several sensors at once, and the physics holds together. Level rises because oil is really entering, and flow, pump current and pressure all agree.</p></div>
+      <div><h3 data-i18n="d.c.h">A suspected attack: a sensor contradicts the physics</h3><p data-i18n="d.c.p">One sensor disagrees with the physics or with the others, or a command comes from an unexpected source. Example: a tank level that stays flat while oil keeps flowing in.</p></div>
+    </div>
+    <p class="caveat" style="margin:0 0 20px" data-i18n="d.caveat">Disagreement between sensors is a reason to investigate, not proof of an attack. Every classification is a hypothesis: the classifier never announces a “confirmed attack”, and a cyber suspicion that appears alongside a fault produces the SUSPECT verdict, not a conclusion.</p>
+    <h3 style="font-size:1.1rem;margin-bottom:10px" data-i18n="d.cls">Five classifications</h3>
+    <div class="tbl2" style="margin-bottom:22px"><table><thead><tr><th data-i18n="d.c1">Classification</th><th data-i18n="d.c2">Meaning</th><th data-i18n="d.c3">Example from the report</th></tr></thead><tbody id="clsRows"></tbody></table></div>
+    <h3 style="font-size:1.1rem;margin-bottom:10px" data-i18n="d.rules">The fifteen rules</h3>
+    <div class="rulegrid" id="ruleGrid"></div>
+    <p class="caveat" data-i18n="d.gate">Every alert passes a gate that suppresses false alarms: the condition must persist for several readings, and the same alert cannot repeat before a cool-down period.</p>
+    <h3 style="font-size:1.1rem;margin:26px 0 10px" data-i18n="d.flow">One Node-RED sheet, eleven groups</h3>
+    <p class="lead" style="margin-bottom:12px" data-i18n="d.flowp">All detection logic lives in one sheet split into coloured groups, with more than 70 Function nodes. The sheet receives from MQTT, hashes the original message before any processing, then detects, classifies and forwards to ThingsBoard.</p>
+    <div class="secrows" id="nrRows"></div>
+    <h3 style="font-size:1.1rem;margin:26px 0 10px" data-i18n="d.sc">Scenarios from the report</h3>
+    <div class="tabs" id="scTabs"></div>
+    <div class="tbl2"><table id="scTable"></table></div>
+    <p class="caveat" id="insiderNote" data-i18n="d.insider">Strongest combined scenario, an insider attack (#11 then CY09): a real night-time approach followed by an unauthorised command. The agent links the two as possible coordinated activity, and the severity rises.</p>
+  </div>
+</section>
+
+<!-- 6 AGENT -->
+<section class="qs" id="agent">
+  <div class="wrap">
+    <span class="k" data-i18n="ag.k">06 · Investigator agent</span>
+    <h2 data-i18n="ag.h">Hermes Agent, customised into an industrial forensic investigator</h2>
+    <p class="lead" data-i18n="ag.p">QUTRAN does not just call a ready-made agent. The team gave Hermes Agent fixed instructions (SOUL.md) that make it a read-only security investigator for this plant, added 21 skills covering plant knowledge, attack signatures, forensics, standards and memory, and taught it to protect itself against prompt injection. It runs inside the QUTRAN interface.</p>
+    <div class="tbl2" style="margin-bottom:22px"><table><thead><tr><th data-i18n="ag.c1">Capability</th><th data-i18n="ag.c2">How it works</th></tr></thead><tbody id="capRows"></tbody></table></div>
+
+    <h3 style="font-size:1.1rem;margin-bottom:10px" data-i18n="ag.calc">Severity score, from declared factors</h3>
+    <div class="calc">
+      <div id="calcIn"></div>
+      <div>
+        <div class="qsev"><span class="qnum" id="calcNum">0</span><span class="band LOW" id="calcBand">LOW</span></div>
+        <div class="meter2"><i id="calcMark" style="left:0%"></i></div>
+        <div class="bands"><span>LOW &lt;25</span><span>MEDIUM 25–44</span><span>HIGH 45–69</span><span>CRITICAL ≥70</span></div>
+        <p class="sdesc" style="margin-top:12px" data-i18n="ag.calcp">Example from the report: a second night-time approach scores 50 + 15 + 15 + 10 = 90, CRITICAL. Set the factors to try it.</p>
+        <button class="qbtn" type="button" id="calcEx" style="margin-top:8px" data-i18n="ag.calcex">Load the report’s example</button>
+      </div>
+    </div>
+
+    <h3 style="font-size:1.1rem;margin:26px 0 10px" data-i18n="ag.skills">The 21 skills added to the agent</h3>
+    <p class="sdesc" style="margin-bottom:12px" data-i18n="ag.skillsp">Grouped here by purpose for reading; names and functions are as listed in the report.</p>
+    <div class="skills" id="skills"></div>
+
+    <h3 style="font-size:1.1rem;margin:26px 0 10px" data-i18n="ag.alert">Alerting in three stages</h3>
+    <div class="tbl2" style="margin-bottom:10px"><table><thead><tr><th data-i18n="ag.a1">Stage</th><th data-i18n="ag.a2">Timing</th><th data-i18n="ag.a3">Channel</th><th data-i18n="ag.a4">Content</th></tr></thead><tbody id="alertRows"></tbody></table></div>
+
+    <div class="g2" style="margin-top:22px">
+      <div class="card2"><h3 data-i18n="ag.web">The QUTRAN web interface (read-only)</h3><ul class="steps" id="webRows" style="margin-top:6px"></ul></div>
+      <div class="card2"><h3 data-i18n="ag.rep">The 14-section investigation report</h3><p id="repSecs" style="margin-top:4px"></p><h3 style="margin-top:12px" data-i18n="ag.ver">Verdicts</h3><ul class="steps" id="verdicts"></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 EVIDENCE -->
+<section class="qs" id="evidence">
+  <div class="wrap">
+    <span class="k" data-i18n="e.k">07 · Evidence integrity</span>
+    <h2 data-i18n="e.h">Sealed once, verifiable any time</h2>
+    <p class="lead" data-i18n="e.p">For every incident the agent collects the raw data once, from 15 minutes before the incident onwards, and seals it with a SHA-256 fingerprint printed in the report. Node-RED also keeps an event log as a hash chain, where each entry carries the hash of the one before it. Below, the hashing is real (computed in your browser), but the data is simulated.</p>
+    <div class="evid">
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:8px" data-i18n="e.pkg">evidence.json (simulated, shortened)</h3>
+        <div class="json" id="json"></div>
+        <p class="mono" style="margin-top:8px;color:var(--muted)">$ sha256sum evidence.json</p>
+        <div class="hash" id="jsonHash">…</div>
+        <p class="sdesc" style="margin-top:8px" data-i18n="e.try">Change one character in the highlighted value: the fingerprint changes completely.</p>
+      </div>
+      <div>
+        <h3 style="font-size:1rem;margin-bottom:8px" data-i18n="e.chain">Event log as a hash chain</h3>
+        <div class="chain" id="chain"></div>
+        <div class="runrow" style="margin-top:8px"><button class="qbtn pri" type="button" id="verify" data-i18n="e.verify">Verify chain</button><button class="qbtn" type="button" id="rechain" data-i18n="e.reset">Reset</button></div>
+        <p class="vres" id="vres"></p>
+      </div>
+    </div>
+    <h3 style="font-size:1rem;margin:22px 0 8px" data-i18n="e.parts">What the evidence file contains</h3>
+    <div class="tbl2"><table><thead><tr><th data-i18n="e.c1">Part</th><th data-i18n="e.c2">Contents</th></tr></thead><tbody id="evRows"></tbody></table></div>
+    <p class="caveat" data-i18n="e.example">Example from the report: case CASE-20261203-080418-037 held 886 readings × 21 values for the sensor, 851 for the station and 88 for security.</p>
+  </div>
+</section>
+
+<!-- 8 RESULTS -->
+<section class="qs" id="results">
+  <div class="wrap">
+    <span class="k" data-i18n="r.k">08 · Test results</span>
+    <h2 data-i18n="r.h">What the report documents</h2>
+    <p class="lead" data-i18n="r.p">Each result is shown on its own, with the wording of the report. They are not combined into a single accuracy figure, and details beyond what the report states will be added after the test files are reviewed.</p>
+    <div class="res" id="resGrid"></div>
+    <p class="caveat" data-i18n="r.tg">Also verified in practice: the alerts for attacks CY09 and CY10 reached the Telegram bot with severity HIGH.</p>
+  </div>
+</section>
+
+<!-- 9 BUNCEFIELD -->
+<section class="qs" id="buncefield">
+  <div class="wrap">
+    <span class="k" data-i18n="b.k">09 · Illustrative comparison</span>
+    <h2 data-i18n="b.h">Buncefield, 2005: the reading that never changed</h2>
+    <div class="disc" data-i18n="b.disc">This comparison illustrates the pattern that scenario CY10 reproduces. It does not show that QUTRAN would have prevented the incident: Buncefield was a stuck gauge combined with a failed independent switch, while CY10 is a simulated cyber attack in a lab station.</div>
+    <div class="bf">
+      <div><h3 style="font-size:1rem;margin-bottom:12px" data-i18n="b.tl">11 December 2005, tank 912</h3><ul class="tline" id="bfLine"></ul><p class="sdesc" style="margin-top:12px" data-i18n="b.prior">The gauge had stuck 14 times in the previous three months with no system catching it. The incident is considered the costliest in the history of British industry.</p></div>
+      <div><h3 style="font-size:1rem;margin-bottom:12px" data-i18n="b.cmp">Buncefield vs QUTRAN (CY10)</h3><div class="tbl2"><table><thead><tr><th></th><th>Buncefield 2005</th><th>QUTRAN · CY10</th></tr></thead><tbody id="bfRows"></tbody></table></div><p class="mono" style="margin-top:10px;color:var(--muted);font-size:.7rem" data-i18n="b.src">Sources cited in the project report: IChemE (Buncefield: why did it happen), SAGE (timeline), ARIA, FABIG, SHP, OHS.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 LIMITS -->
+<section class="qs" id="limits">
+  <div class="wrap">
+    <span class="k" data-i18n="l.k">10 · Deliberate limits</span>
+    <h2 data-i18n="l.h">What QUTRAN does not do</h2>
+    <div class="limits" id="limGrid"></div>
+    <p class="caveat" data-i18n="l.end">The agent monitors, detects spoofing, investigates, remembers and writes the report by itself, but decisions and control stay with people.</p>
+    <h3 style="font-size:1.1rem;margin:28px 0 10px" data-i18n="t.h">Project tech stack</h3>
+    <div class="stack" id="stack"></div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap"><a href="../../index.html#projects" style="color:var(--muted)" data-i18n="foot.back">← Back to all projects</a><em data-i18n="foot.q">Turning curiosity into investigation, and investigation into stronger security.</em></div></footer>
+
+<script src="qutran-i18n.js"></script>
+<script src="qutran.js"></script>
+</body>
+</html>
