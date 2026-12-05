@@ -313,7 +313,7 @@ main p,#conclusion .wrap>*,.ticks li,.src,.flist li{min-width:0;overflow-wrap:an
     <h2 data-i18n="g.h">Screenshots from the report</h2>
     <p class="lead" data-i18n="g.p">44 of the report’s 85 figures, with the original numbered colour markers. Red = malicious behaviour or capability, orange = supporting indicator, blue = identification, green = confirmed match or benign, purple = mechanism. The machine name in lab screenshots is blurred. Click to zoom; arrow keys move between figures.</p>
     <div class="gallery" id="gallery"></div>
-    <div class="report" style="margin-top:26px"><p data-i18n="r.p">Full report (PDF, 71 pages): a reviewed copy will be added after approval.</p><span class="btn sm" aria-disabled="true" style="opacity:.5" data-i18n="r.b">Report pending</span></div>
+    <div class="report" style="margin-top:26px"><p data-i18n="r.p">Full report (PDF in Arabic, 71 pages). The local machine name, username and file paths are redacted in the screenshots.</p><div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn sm primary" href="report/Remcos-RAT-Analysis-Report.pdf" target="_blank" rel="noopener" data-i18n="r.v">View report</a><a class="btn sm" href="report/Remcos-RAT-Analysis-Report.pdf" download data-i18n="r.d">Download PDF (4.4 MB)</a></div></div>
   </div>
 </section>
 
@@ -354,7 +354,7 @@ window.I18N={ar:{
  'cc.p1':'العينة نسخة حقيقية من Remcos 4.2.0 Pro ضُبطت لأغراض خبيثة: أداة مزدوجة الاستخدام تجعلها إعداداتها (التشغيل المخفي والـ Keylogger وسرقة كلمات المرور وتخطي UAC) حصان طروادة كاملًا.',
  'cc.p2':'المفتاح الأهم في التحليل كان إدراك أن الإعدادات مشفرة في SETTINGS، وتتبع فكّها في IDA، ثم رؤية القيم نفسها تظهر وقت التشغيل. الانتقال من مؤشر أولي إلى دليل في الكود ثم إلى أثر أثناء التشغيل هو ما يحوّل التقرير من قائمة تنبيهات إلى تفسير لما تدعمه الأدلة وما بقي غير مؤكد.',
  'g.k':'معرض الأدلة','g.h':'لقطات من التقرير','g.p':'44 شكلًا من أصل 85 في التقرير، مع المربعات الملونة المرقمة الأصلية. أحمر = سلوك أو قدرة خبيثة، برتقالي = مؤشر داعم، أزرق = معلومات تعريفية، أخضر = تطابق مؤكد أو أمر طبيعي، بنفسجي = شرح آلية. تم تمويه اسم الجهاز في لقطات المختبر. اضغط للتكبير، واستخدم الأسهم للتنقل.',
- 'r.p':'التقرير الكامل (PDF، 71 صفحة): تُضاف نسخة مراجَعة بعد الموافقة.','r.b':'التقرير قيد الموافقة','nx.back':'→ مختبر البرمجيات الخبيثة','foot.q':'من الفضول إلى التحقيق، ومن التحقيق إلى أمن أقوى.'
+ 'r.p':'التقرير الكامل (PDF بالعربية، 71 صفحة). تم إخفاء اسم الجهاز واسم المستخدم ومسارات الملفات المحلية في اللقطات.','r.v':'عرض التقرير','r.d':'تحميل PDF (4.4 ميجابايت)','nx.back':'→ مختبر البرمجيات الخبيثة','foot.q':'من الفضول إلى التحقيق، ومن التحقيق إلى أمن أقوى.'
 }};
 const X=(en,ar)=>({en,ar});
 const F=(n,en,ar)=>['F'+n,{src:'img/fig'+String(n).padStart(2,'0')+'.webp',cap:X('Fig. '+n+' · '+en,'الشكل '+n+' · '+ar)}];
